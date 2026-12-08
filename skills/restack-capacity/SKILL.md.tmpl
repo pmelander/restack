@@ -1,6 +1,6 @@
 ---
 name: restack-capacity
-version: 2.0.0
+version: 2.1.0
 preamble-tier: 2
 model: opus
 description: |
@@ -57,6 +57,8 @@ from first principles and visible arithmetic rather than rules of thumb.
   ratio and whether anyone measured it.
 - What breaks second is stated, not only the obvious bottleneck.
 - Each residual's load claim is marked as tested or still a prediction.
+- A measured number carries its run count, its spread and the resource that
+  limited it. A result inside its own noise is reported as inconclusive.
 - Every estimate closes with the test that would settle it.
 
 ## The rule that governs all of it
@@ -139,7 +141,8 @@ a queue that absorbs the burst — rather than more hardware.
 **Read** `<base>/sections/load-testing.md`.
 
 Design the test around the assumption you most want to kill, stated as a
-falsifiable prediction before running anything.
+falsifiable prediction before running anything, with the decision it would
+change and the noise floor. Run it more than once.
 
 Run the three scenarios people skip: **degraded dependency** (slow, not down —
 this is the one that exhausts upstream pools), **soak**, and **recovery** (does
@@ -150,6 +153,12 @@ the circuit breaker close again? Does auto-scaling arrive before the latency
 target breaks? Record the result per residual in
 `docs/journey/stressor-iteration-history.md` — a residual that fails under test
 was misdiagnosed and goes back to `/restack-stressor residues`.
+
+**Before a number goes in the report, explain it**: name the resource that
+limited it, from counters taken during the run, and rule out what else it
+could be measuring: fast errors, cached or skipped work, a saturated load
+generator, warm-up. A result whose spread between runs is larger than its
+effect is inconclusive, and the report says so.
 
 **Never test against production, or against real customer, booking or payment
 data, without the owner's explicit approval.** Synthetic or anonymised data in

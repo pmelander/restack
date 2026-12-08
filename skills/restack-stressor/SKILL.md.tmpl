@@ -1,6 +1,6 @@
 ---
 name: restack-stressor
-version: 2.6.0
+version: 2.6.1
 preamble-tier: 3
 model: opus
 description: |
@@ -74,7 +74,7 @@ them at once.
 - The most likely reason the matrix is wrong is stated.
 - An ablation names its substitute and its baseline, classifies every row it
   touches with a mechanism-level reason, and reports its net as a range,
-  by lens.
+  by lens, against a keep rule written before anything was scored.
 
 ## Core concept
 
@@ -344,7 +344,7 @@ Challenge an adopted residual by removing it on paper: what comes back, what
 goes with it, and whether the design is better for the aspiration without it.
 
 **Read** `<base>/sections/ablation.md` and follow its steps in order. The
-five ways an ablation goes wrong are why each step exists. An ablation done
+six ways an ablation goes wrong are why each step exists. An ablation done
 from memory counts columns and overlapping credit, and flatters the cut.
 
 Resolve trace's helper too, for the citations of whatever is challenged:
@@ -360,8 +360,9 @@ TR="$HOME/.claude/skills/restack-trace/scripts/trace.py"
    The architect picks one.
 2. **The baseline** (Step 1). A stale matrix is said on the first line, or
    re-scored first: the architect's choice.
-3. **The removal set and the scenarios** (Step 2). Confirm the scenarios with
-   the architect.
+3. **The removal set, the scenarios and the keep rule** (Step 2): what net
+   would mean keep and what would mean cut, written before any number
+   exists. Confirm the scenarios and the rule with the architect.
 4. **A substitute per scenario**, checked against every decision that
    rejected it (Step 3). Confirm the substitute with the architect.
 5. **Classify every row** with a mechanism-level reason, and add the circular
@@ -371,7 +372,8 @@ TR="$HOME/.claude/skills/restack-trace/scripts/trace.py"
    net from a run that exits 1.
 7. **Name the substitute's new rows** as a range, and list what the matrix
    can't hold (Steps 6 and 7).
-8. **Write the report**, then issue the approach gate (Step 8). **STOP.** An
+8. **Write the report**, each scenario placed against the keep rule, then
+   issue the approach gate (Step 8). **STOP.** An
    ablation never edits the matrix or an ADR. A kept residual goes to
    `/restack-adr update` for its "challenged by removal" line, and a cut to
    `/restack-adr` and then `analyze`.
