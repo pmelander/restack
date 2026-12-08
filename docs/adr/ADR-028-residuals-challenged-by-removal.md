@@ -18,6 +18,10 @@ generated system overview. Feedback from that engagement, anonymised.
 
 **Review Date:** 2027-04-05
 
+> **Amended 2026-12-08:** decision 9 added. The keep rule is written before
+> anything is scored, adapted from the pre-registered prune rule in `pstack`
+> (`cursor/plugins`, MIT).
+
 ## Context
 
 Residuality grows a design by iteration. Each iteration finds stressors, and
@@ -197,6 +201,24 @@ kept because <cells, lens>". That is the tested justification an inheritor
 needs. A cut goes through the gate's decision and supersedes in the usual way
 (`/restack-adr`).
 
+### 9. The keep rule is written before scoring
+
+Added 2026-12-08. With the scenarios, the architect confirms a rule: the net
+that would mean keep, the net that would mean cut, and the aspiration's
+column as a line of its own. It is written before the first `ablate` run, so
+the bar can't be fitted to the number. The report records it with its date
+and places each scenario against it: keep, cut, between, or **inconclusive**
+when the net's range crosses a line. An inconclusive scenario has no lean;
+its first option is to walk the substitute's new rows, which narrows the
+range.
+
+The rule frames the brief and decides nothing. The architect can answer
+against it, and the decision says why. A rule rewritten after scoring is
+recorded beside the original, and the brief says the bar moved. Ablation's
+sixth failure mode is the one it stops: choosing the bar after reading the
+net, when +4 is "small" to one reader and "four cells for nothing" to
+another.
+
 ## Consequences
 
 ### Positive
@@ -248,6 +270,7 @@ All done in 2.16.0.
 | `skills/restack-adr/SKILL.md.tmpl` | the "challenged by removal" line on a kept residual | done 2026-10-05: `/restack-adr` 2.2.0, a `Challenged by removal` field (`sections/adr-format.md`, `templates/adr-template.md`) and the recording path in `update` |
 | `skills/restack-stressor/SKILL.md.tmpl` (`residues`) | "remove the defended one" in a gate brief about a residual that defends another | done 2026-10-05 |
 | CLAUDE.md, README.md, QUICKREF.md, GETTING_STARTED.md, CHANGELOG.md, VERSION | the command and the ADR | done 2026-10-05: 2.16.0 |
+| `ablation.md`, `templates/ablation-report-template.md`, `skills/restack-stressor/SKILL.md.tmpl` | decision 9: the keep rule | done 2026-12-08: Step 2 item 5, Step 8, the sixth failure mode, the report's keep-rule lines; `/restack-stressor` 2.6.1 |
 
 ## Alternatives considered
 

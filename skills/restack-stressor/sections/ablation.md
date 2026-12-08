@@ -11,9 +11,10 @@ that survives the challenge comes out of it with a tested justification. One
 that fails it becomes an option at a gate. Keep, cut and substitute are the
 architect's (ADR-028).
 
-#### Five ways an ablation goes wrong
+#### Six ways an ablation goes wrong
 
-These come from the first one done by hand. Each step below exists to stop one.
+The first five come from the first one done by hand. Each step below exists to
+stop one.
 
 1. **Deleting instead of substituting.** The removed actors carried
    intentions, and the intentions still need a carrier. A cut with no named
@@ -28,6 +29,10 @@ These come from the first one done by hand. Each step below exists to stop one.
    stressor vanishes: it doesn't re-open.
 5. **Reading the total without the lens.** A small net that moves exposure
    onto the aspiration's own column is worse than a large one that doesn't.
+6. **Choosing the bar after reading the net.** A net of +4 reads as "small"
+   to whoever wants the residual gone and as "four cells for nothing" to
+   whoever wants it kept. A bar set after the number is found to fit the
+   number. Write the keep rule before anything is scored (Step 2).
 
 #### Step 0: find a candidate (when no target was named)
 
@@ -87,7 +92,26 @@ The target is rarely one column.
    on the reference engagement sat two generations below the one the
    architect asked about.
 
-Confirm the scenarios with the architect before scoring them.
+5. **Write the keep rule**, before any net exists: what result would mean
+   keep, and what would mean cut. Write it in the terms the report will
+   produce. The net is what the cut does to the total, so positive means
+   cells come back:
+
+   ```
+   Keep if: the net is +<n> or more, or anything re-opens on <aspiration column>
+   Cut if:  the net is +<m> or less, and nothing lands on <aspiration column>
+   Between: no lean either way
+   ```
+
+   Draft `n` and `m` from the subtree's size and the aspiration, and say why.
+   One rule covers every scenario of this ablation.
+
+Confirm the scenarios and the keep rule with the architect before scoring
+them. The rule goes into the report as written, with its date. **It frames
+the brief. It doesn't decide**: the architect can answer against it, and the
+decision then says why (the rule was wrong, or something outside the matrix
+outweighs it). A rule rewritten after the numbers are in is recorded as a
+change, with the original kept beside it, and the brief says the bar moved.
 
 #### Step 3: intentions and substitutes
 
@@ -186,12 +210,17 @@ particular:
 - the baseline line from Step 1 at the top;
 - every claimed cell that doesn't re-open, with its reason;
 - the net as a range, by lens and on the aspiration's column;
+- **where each scenario falls against the keep rule**: keep, cut, between,
+  or **inconclusive** when its range crosses a line of the rule. An
+  inconclusive scenario has no lean in the brief; its first option is to walk
+  the substitute's new rows (Step 6), which narrows the range;
 - what the ablation found about the analysis, which holds whatever the
   architect decides.
 
 Then the **approach gate**. Get the number with
 `journey.py decision open "<question>" --gate approach`, and issue the brief
-with these options:
+with the keep rule and each scenario's result against it in the context, and
+these options:
 - **keep**, recording the challenge;
 - **cut**, one option per scenario worth cutting;
 - **substitute**;

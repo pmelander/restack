@@ -14,6 +14,12 @@ State the assumption as a falsifiable prediction before running anything:
 a pass condition, and a result that contradicts it is a finding rather than a
 number to interpret afterwards.
 
+Write two more things down before the first run: **the decision the result
+would change** (buy the larger tier, keep the queue, re-open the residual), and
+**the noise floor**: how far two runs of the same test differ. Run it at least
+three times. When the spread between runs is larger than the effect you are
+looking for, the result is inconclusive, and that is what the report says.
+
 #### The scenarios that earn their place
 
 | Scenario | Answers |
@@ -76,11 +82,36 @@ back in `/restack-stressor residues`, not in a tuning ticket.
   payment data, without the owner's explicit approval. Synthetic or anonymised
   data in an isolated environment is the default.
 
+#### Before you trust the number
+
+A throughput or a latency from a load test is a claim, and it is wrong in
+predictable ways. Before it goes into a report:
+
+- **Name what limited it.** Ask why the result is not double. Name the resource
+  or code path that bounded it, from counters or a profile taken during the run:
+  CPU on which tier, a connection pool, a lock, a partner's rate limit. A guess
+  from reading the code is not a limiter.
+- **List what else the number could be measuring, and rule each one out with
+  evidence:**
+  - errors that returned fast and were counted as responses;
+  - cached or skipped work: a hot key, a short-circuit, a feature flag that was off;
+  - code that never ran: a stubbed dependency, a path the test data never reaches;
+  - the load generator saturating before the system did;
+  - warm-up: a JIT, a cold cache, an auto-scaler still catching up;
+  - a slice too small to matter: one tenant, one partition, one region.
+- **Keep the run count, the spread and the limiter with the number**, wherever
+  it is quoted.
+
+A number that survives this goes into the capacity model as measured. One that
+doesn't is reported with what it could be measuring instead, as inconclusive.
+
 #### Reporting
 
 State: what was predicted, what happened, where it broke, which resource
 saturated, which residuals held and which did not, and what the test could not
-tell you because of how the environment differed.
+tell you because of how the environment differed. Give each number its run
+count, its spread and its limiter, and mark each prediction **confirmed**,
+**contradicted** or **inconclusive**. An inconclusive result is not a pass.
 
 That last item is what stops a load test result being quoted for eighteen
 months as though it proved more than it did.

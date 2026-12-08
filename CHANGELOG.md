@@ -3,6 +3,35 @@
 All notable changes to ReStack. Versions follow the skill set as a whole;
 individual skills carry their own `version:` in frontmatter.
 
+## [Unreleased]
+
+### Added
+
+- **An ablation writes its keep rule before it scores.** Step 2 of
+  `/restack-stressor ablate` now ends with the rule the architect confirms
+  along with the scenarios: which net means keep, which means cut, and the
+  aspiration's column as a line of its own. The report records the rule with
+  its date, and places each scenario against it: keep, cut, between, or
+  inconclusive when the net's range crosses a line, which makes walking the
+  substitute's new rows the first option. The rule frames the brief and
+  decides nothing; a rule changed after scoring is recorded beside the
+  original. Six ways an ablation goes wrong, now: the sixth is choosing the
+  bar after reading the net. Adapted from `pstack`'s pre-registered prune
+  rule.
+- **A load-test number is explained before it is trusted.**
+  `/restack-capacity load-test` writes down the decision the result would
+  change and the noise floor before running, runs more than once, names the
+  resource that limited each number from counters taken during the run, and
+  rules out what else it could be measuring: fast errors, cached or skipped
+  work, a saturated load generator, warm-up. A result inside its own noise is
+  reported as inconclusive. Adapted from `pstack`'s `explain-the-number`.
+
+### Fixed
+
+- **A stray `[Unreleased]` heading** left by the 2.4.0 release no longer sits
+  between 2.4.0 and 2.3.0. Its entry, the record of ADR-014, is filed under
+  2.4.0, the release it shipped in.
+
 ## [2.21.0] — 2026-12-08
 
 ### Added
@@ -1044,9 +1073,7 @@ batch. Ordered by the damage each gap did.
   Runbook alerts must be defined in an ADR or LLD. Replaced operational
   documents are archived with a banner in the same step.
 
-## [Unreleased]
-
-### Added
+### Added — a feature built and withdrawn
 
 - [ADR-014](docs/adr/ADR-014-jev-for-cell-scoring.md) — scoring impact-matrix
   cells with a decision model, **built and withdrawn the same day**. Nothing in

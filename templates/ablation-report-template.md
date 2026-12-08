@@ -2,6 +2,7 @@
 
 **Baseline:** [matrix file], scored at D[n]. [Decisions since that changed the actor set: D[n], D[m] — or "none: the matrix is current".]
 **How it came up:** [a rollup group, a topology read, generation depth, an iterate-gate trigger, or the architect's question — and what they saw]
+**Keep rule** (written [date], before scoring; confirmed by the architect): keep if the net is +[n] or more, or anything re-opens on [aspiration column]; cut if the net is +[m] or less and nothing lands on [aspiration column]; between, no lean. [If it changed after scoring: the original, the new rule, and why.]
 **What this is:** a paper challenge. Every figure is a forecast; new rows from a substitute are named, not walked. **No ADR or matrix was changed.**
 
 ---
@@ -64,6 +65,7 @@ Classes file: `[ablation-<date>-<slug>-<scenario>.classes.md]`, confirmed by the
 **[low] to [high] cells** ([matrix.py ablate net] plus the new rows' range).
 - **By lens:** [lens ±n, ...]
 - **On [aspiration column]:** [±n]. [One line on whether the exposure moves onto the aspiration's first axis.]
+- **Against the keep rule:** [keep | cut | between | inconclusive: the range [low] to [high] crosses +[n] or +[m]]
 
 ### 4.5 What the matrix can't hold
 
@@ -82,7 +84,7 @@ Classes file: `[ablation-<date>-<slug>-<scenario>.classes.md]`, confirmed by the
 
 ## 7. Open for the architect
 
-1. [Scenario A: keep, cut or substitute? The gate: D[n].]
+1. [Scenario A: keep, cut or substitute? Against the keep rule: [result]. The gate: D[n].]
 2. [...]
 
 **Not done:** [new rows not walked; no matrix produced; what else was left out]
