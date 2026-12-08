@@ -22,3 +22,4 @@ checkout's mtimes are whatever the clone happened to write.
 | ALERT | LOCKER-GHOST in the runbook only | LOCKER-STUCK, defined in ADR-0004 |
 | PH | TBD in ADR-0002 | TBD inside a fenced block; the HLD's "TBD (A-1)" |
 | PDF | written by the test: an export older than DEPLOYMENT.md, and a renamed HLD export | — |
+| STAND | ADR-0008 is Accepted and stands on A-4, still Open; ADR-0011 addresses R6 and names nothing it stands on, after ADR-0008 made the field routine | ADR-0010 stands on a fact that was run, with its evidence; ADR-0001 to ADR-0007 are not residual-driven |

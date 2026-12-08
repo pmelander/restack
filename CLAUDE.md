@@ -53,7 +53,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 │   │   ├── SKILL.md.tmpl
 │   │   ├── SKILL.md
 │   │   ├── sections/                           #   walk, generation, matrix, residuals, workshop
-│   │   ├── scripts/matrix.py                   #   matrix arithmetic: totals, compare, claims, rollup, ablate
+│   │   ├── scripts/matrix.py                   #   matrix arithmetic: totals, compare, claims, rollup, ablate, premise
 │   │   └── compliance-packs/                   #   regulatory stressor packs
 │   ├── restack-events/                         # generated, tier 2
 │   │   ├── SKILL.md.tmpl
@@ -88,7 +88,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ├── requirements.txt                    # Python dependencies (openpyxl)
 └── docs/
     ├── journey/                        # Journey state for an engagement
-    ├── adr/                            # ADR-001 .. ADR-034
+    ├── adr/                            # ADR-001 .. ADR-036
     └── ...                             # Generated documentation location
 ```
 
@@ -302,7 +302,8 @@ Two rules follow from [ADR-010](docs/adr/ADR-010-skills-are-self-contained.md):
    `tests/test_matrix.py` runs the matrix arithmetic against
    `tests/fixtures/matrix/`, three iterations and their residuals with the
    numbers known, including a declared substrate and a removal with
-   overlapping and circular credit. `tests/test_local_copies.py` builds scratch projects with old copies
+   overlapping and circular credit, and a second engagement where two
+   residuals miss the same cells (`premise`). `tests/test_local_copies.py` builds scratch projects with old copies
    and look-alikes. **Anything that runs `update_check.py check` points
    `HOME`, `USERPROFILE` and the working directory at scratch**: the check
    also reads the project's and the profile's `.claude` folders. **Fixtures
@@ -450,7 +451,7 @@ git push origin feature/new-skill-name
 /restack-excel read <file> [sheet]       # Excel/CSV Reader
 
 /restack-trace [docs]                    # document drift: a worklist to confirm
-/restack-trace only <codes> [docs]       # some checks: REF REG KO AM SUP BASE MX ALERT PH PDF
+/restack-trace only <codes> [docs]       # some checks: REF REG KO AM SUP BASE MX ALERT PH PDF STAND
 /restack-trace terms <term>...           # unmarked uses of a replaced mechanism's terms
 /restack-trace refs <ID>                 # every citation of ADR-12, D7 or A-31
 

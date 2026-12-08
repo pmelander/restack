@@ -72,7 +72,7 @@ next move.
 /restack-journey start           # classify terrain, map the route, name the first move
 /restack-journey where           # mid-journey: where am I, what was skipped, what next
 /restack-journey iterate         # THE ITERATE GATE — loop or proceed
-/restack-journey review          # health check against the twelve journey failures
+/restack-journey review          # health check against the thirteen journey failures
 /restack-journey cadence         # ongoing rhythm for a live system
 /restack-journey migrate         # old-shape journey files to the canonical one (dry run first)
 /restack-journey asks [who]      # you answer what you can; the rest, one section per team
@@ -143,6 +143,7 @@ matrix.py compare <before> <after>                 # per-actor table, both total
 matrix.py claims <residuals> <before> [--after <after>]   # each claimed cell checked
 matrix.py rollup <matrix> --groups <file>          # columns summed by shared substrate
 matrix.py ablate <matrix> --remove <COLS> ...      # a removal scored from your row classes
+matrix.py premise <m1> <m2> [<m3>...] --claims <r1> [<r2>...]   # actors two residuals missed on
 ```
 
 ## Event statements as stressors
@@ -285,7 +286,7 @@ mostly artifact means the analysis is sound and the docs are not keeping up.
 /restack-excel convert <file> [sheet]    # write to a file instead of the chat
 
 /restack-trace [docs]                    # where the documents drift: a worklist to confirm
-/restack-trace only KO,AM [docs]         # some checks: REF REG KO AM SUP BASE MX ALERT PH PDF
+/restack-trace only KO,AM [docs]         # some checks: REF REG KO AM SUP BASE MX ALERT PH PDF STAND
 /restack-trace terms <term>...           # after an amendment: unmarked uses of the replaced terms
 /restack-trace refs ADR-12               # every citation, marked or unmarked
 ```

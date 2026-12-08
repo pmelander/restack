@@ -1,6 +1,6 @@
 ---
 name: restack-stressor
-version: 2.5.0
+version: 2.6.0
 preamble-tier: 3
 model: opus
 description: |
@@ -672,6 +672,10 @@ them at once.
   argument noted.
 - Residuals that clear stressors they were not designed for are recorded.
   That is the compounding the analysis is looking for.
+- Every proposed residual names the one fact it stands on and how far that
+  fact got. Below `run`, the fact is a row in the assumptions register.
+- An actor where two residuals have missed the cells they claimed gets no
+  third residual until the premise they shared is written down and tested.
 - The most likely reason the matrix is wrong is stated.
 - An ablation names its substitute and its baseline, classifies every row it
   touches with a mechanism-level reason, and reports its net as a range,
@@ -738,6 +742,7 @@ MX="$HOME/.claude/skills/restack-stressor/scripts/matrix.py"
 | `python "$MX" claims <residuals> <before> [--after <after>]` | each residual's claimed cells checked: 1 before, 0 after, the stated count, overlaps, the distinct total, and cells cleared that no residual claims |
 | `python "$MX" rollup <matrix> --groups <file>` | columns summed by the substrate you declared they share, each group ranked by distinct rows against the most-hit actor outside it, and the rows crossing a group |
 | `python "$MX" ablate <matrix> --remove <COLS> ...` | a removal scored from your row classes: cells that vanish, move to the substitute or re-open, and the net by lens and on the aspiration's column. Exit 1 while anything is missing |
+| `python "$MX" premise <m1> <m2> [<m3>...] --claims <r1> [<r2>...]` | across iterations, each round's claimed cells the re-score still has at 1, and the actors where two or more residuals missed cells still hit in the last matrix: premise candidates, with the lens of those cells. One residuals file per round, in order |
 
 A `?` counts as 1. The reading aids are numbers, not findings: naming the
 mechanism behind a cluster stays with you.
@@ -869,7 +874,7 @@ than proceeding to residuals over a matrix that shows nothing.
 Propose residuals and rank them by leverage.
 
 **Read** `<base>/sections/residual-identification.md` and follow the
-five-step method. Work from the most-vulnerable actor, address the *mechanism*
+six-step method. Work from the most-vulnerable actor, address the *mechanism*
 behind its cluster rather than the individual stressors, and re-score each
 proposed residual against the **full** stressor set to expose the compound
 effect.
@@ -888,6 +893,18 @@ List each residual's cells as `**Clears N cells:**` followed by
 rest), then run `python "$MX" claims <residuals> <matrix>`. Every claimed
 cell must be a 1 in the matrix, the stated count must match the list, and a
 compound forecast counts a cell claimed by two residuals once.
+
+**Name what each residual stands on** (ADR-035): the one fact about its
+mechanism that makes it clear the cluster, as a `**Stands on:**` line with
+how far the fact got. Below `run`, register it with `assume add`, the
+residual in `Depends on it`. The section gives the levels. A residual whose
+fact nobody checked is a forecast twice over: of the design, and of the fact.
+
+**When earlier residuals missed on this actor** (ADR-036), run
+`python "$MX" premise` over the iterations' matrices and residuals files
+before proposing. For a premise candidate, the first proposal is not a third
+residual: write the premise down, register it, and propose the observation
+that would come out differently if it were false. The section says how.
 
 **An outside opinion is worth it on a cluster you are unsure of.** Send the
 cluster and the actor, withhold your own diagnosis, and compare what comes back.
@@ -934,6 +951,8 @@ Re-run the analysis after residuals have been **implemented**, and compare.
    `python "$MX" claims <residuals> <previous> --after <new>` checks every
    claimed cell went to 0 and lists cells that cleared with no residual
    claiming them; each of those needs its reason.
+   Then `python "$MX" premise` over every iteration's matrix and residuals
+   file. A premise candidate goes to the iterate gate by name (ADR-036).
 6. Append to `docs/journey/stressor-iteration-history.md`.
 
 Then hand the decision to `/restack-journey iterate`, which owns the iterate gate. Do

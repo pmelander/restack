@@ -6,8 +6,8 @@
 lists the drift a script can find without judgement: IDs cited and never
 defined, register rows that a later line contradicts, Knock-on rows claiming
 work that did not happen, amendments written as footnotes, superseded ADRs
-still cited as current, matrices scored before an actor-set change, and totals
-that do not add up. It is read-only, standard library only, and makes no
+still cited as current, matrices scored before an actor-set change, totals
+that do not add up, and residuals whose ADR stands on a fact nobody proved. It is read-only, standard library only, and makes no
 network calls (ADR-021 in the ReStack repository).
 
 **It produces a worklist, not findings.** Every item is a place to look. Open
@@ -33,7 +33,7 @@ If PowerShell is the only shell, run `python "$HOME/.claude/skills/restack-trace
 | Command | Use |
 |---|---|
 | `scan docs` | every check |
-| `scan docs --only KO,AM` | some checks: `REF REG KO AM SUP BASE MX ALERT PH PDF` |
+| `scan docs --only KO,AM` | some checks: `REF REG KO AM SUP BASE MX ALERT PH PDF STAND` |
 | `terms <term>... --docs docs` | after an amendment: passages that still use the replaced mechanism's terms with no inline mark |
 | `terms <term>... --in <file>...` | the same, limited to named files |
 | `refs <ID> --docs docs` | every citation of `ADR-12`, `D7` or `A-31`, each labelled marked or unmarked |
@@ -58,6 +58,7 @@ by hand. Never block the command on it.
 | `ALERT` | a runbook alert that no ADR or design document defines | consistency check 6 |
 | `PH` | TBD, TODO or a template placeholder outside code blocks. A TBD that names a registered assumption (`TBD (A-12)`) is a tracked gap and is not listed | consistency check 5 |
 | `PDF` | an export older than the Markdown it was made from, including a renamed export (`HLD.md` → `HLD-high-level-design.pdf`, `[heuristic]`) | consistency check 6 |
+| `STAND` | a residual ADR with no `Stands on` line, from the first one that has it; a fact below `run` that names no register row; `run` or `observed` with no evidence; an Accepted ADR standing on a row still Open | journey iterate and review, *what the residuals stand on*; `/restack-adr review` |
 
 #### Reading the output
 

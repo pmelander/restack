@@ -116,7 +116,7 @@ class Checks(TraceCase):
     def test_reg_reports_rows_outside_any_table(self):
         reg = self.docs / "journey" / "assumptions-register.md"
         lines = reg.read_text(encoding="utf-8").splitlines()
-        at = next(i for i, line in enumerate(lines) if line.startswith("| A-3"))
+        at = next(i for i, line in enumerate(lines) if line.startswith("| A-4"))
         lines.insert(at, "- A-2 · Open · 2026-04-06 · a stray status line")
         reg.write_text("\n".join(lines) + "\n", encoding="utf-8")
         self.assertIn("1 row(s) sit outside any table", self.text(self.of("REG")))
@@ -261,6 +261,70 @@ class Checks(TraceCase):
         found = self.of("PDF")
         self.assertEqual([(f["path"], f["heuristic"]) for f in found],
                          [("architecture/HLD-high-level-design.pdf", True)])
+
+    def edit(self, rel: str, old: str, new: str) -> None:
+        path = self.docs / rel
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new), encoding="utf-8")
+
+    def in_file(self, rel: str) -> list[dict]:
+        return [f for f in self.of("STAND") if f["path"] == rel]
+
+    def test_stand_finds_an_accepted_adr_on_an_open_row(self):
+        found = self.in_file("adr/ADR-0008-snapshot-store.md")
+        self.assertEqual(len(found), 1, self.text(found))
+        self.assertEqual(found[0]["line"], 11)
+        self.assertIn("ADR-0008 is Accepted and stands on A-4, still Open", found[0]["message"])
+        self.assertEqual(found[0]["detail"], ["journey/assumptions-register.md:8"])
+
+    def test_stand_finds_a_residual_adr_with_no_field_after_adoption(self):
+        found = [f for f in self.of("STAND") if f["path"] == "adr/"]
+        self.assertEqual(len(found), 1, self.text(found))
+        self.assertIn("from ADR-0008 on", found[0]["message"])
+        self.assertEqual(found[0]["detail"], ["adr/ADR-0011-door-sensor-debounce.md"])
+
+    def test_stand_leaves_a_proven_fact_and_older_adrs_alone(self):
+        found = self.text(self.of("STAND"))
+        self.assertNotIn("ADR-0010", found)                 # run, with its evidence
+        for n in range(1, 8):                               # no Addresses residuals field
+            self.assertNotIn(f"ADR-000{n}", found)
+
+    def test_stand_does_not_flag_residual_adrs_before_adoption(self):
+        self.edit("adr/ADR-0003-event-sourced-reservations.md", "**Deciders:** Lockerline architect\n",
+                  "**Deciders:** Lockerline architect\n\n**Addresses residuals:** R1\n")
+        self.assertNotIn("ADR-0003", self.text(self.of("STAND")))
+
+    def test_stand_ignores_an_adr_not_driven_by_a_residual(self):
+        self.edit("adr/ADR-0011-door-sensor-debounce.md", "**Addresses residuals:** R6",
+                  "**Addresses residuals:** none — not residual-driven")
+        self.assertNotIn("ADR-0011", self.text(self.of("STAND")))
+
+    def test_stand_a_proposed_adr_may_stand_on_an_open_row(self):
+        self.edit("adr/ADR-0008-snapshot-store.md", "**Status:** Accepted", "**Status:** Proposed")
+        self.assertEqual(self.in_file("adr/ADR-0008-snapshot-store.md"), [])
+
+    def test_stand_a_settled_row_clears_the_item(self):
+        self.edit("journey/assumptions-register.md", "| ADR-0008 (stands on) | Open |",
+                  "| ADR-0008 (stands on) | Resolved |")
+        self.assertEqual(self.in_file("adr/ADR-0008-snapshot-store.md"), [])
+
+    def test_stand_below_run_needs_a_register_row(self):
+        self.edit("adr/ADR-0010-replay-job.md",
+                  "· run · replay probe on the staging copy, reviews/replay-probe-2026-04-14.md",
+                  "· cited · the broker's documentation")
+        self.assertIn("ADR-0010: stands on a fact that is only cited, and names no register row",
+                      self.text(self.of("STAND")))
+
+    def test_stand_a_proven_fact_names_its_evidence(self):
+        self.edit("adr/ADR-0010-replay-job.md",
+                  " · replay probe on the staging copy, reviews/replay-probe-2026-04-14.md", "")
+        self.assertIn("ADR-0010: stands on a fact marked run, with no evidence named",
+                      self.text(self.of("STAND")))
+
+    def test_stand_without_a_level_says_so(self):
+        self.edit("adr/ADR-0008-snapshot-store.md", " · walked · A-4", ", see A-4")
+        self.assertIn("ADR-0008: Stands on gives no level", self.text(self.of("STAND")))
 
 
 class Commands(TraceCase):
