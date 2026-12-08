@@ -1,6 +1,6 @@
 ---
 name: restack-journey
-version: 2.8.1
+version: 2.9.0
 preamble-tier: 3
 model: opus
 description: |
@@ -257,7 +257,11 @@ decides whether the architecture is done enough to build on.
    cannot demonstrate a trend, and one iteration is never sufficient.
 3. Separate residuals **proposed** from residuals **implemented**. Impact
    reduction from proposed-but-unimplemented residuals is not reduction, it is
-   a forecast. Say which you are counting.
+   a forecast. Say which you are counting. Then say how far each residual's
+   `Stands on` fact got (ADR-035): **read** `<base>/sections/trace.md` and
+   run `scan docs --only STAND`. A reduction resting on a fact below `run` is
+   a forecast of the fact as well as of the design; the brief names those
+   residuals and the rows that would settle them.
 4. Identify where remaining impact sits: on actors serving the aspiration
    directly, or on peripheral paths. Concentration matters more than total.
 5. Estimate the cost of another iteration — effort, added complexity, and the
@@ -304,7 +308,18 @@ decides whether the architecture is done enough to build on.
    **challenge first** to the brief: `/restack-stressor ablate <target>` before
    proceeding. Choosing it is the architect's call, and the ablation runs its
    own gate. No trigger is a finding too: say the check ran.
-10. **Check the register** (ADR-031). Run `journey.py register`, and
+10. **Check for a premise the residuals share** (ADR-036). From the second
+    iteration on, run `python "$MX" premise` over every iteration's matrix,
+    in order, with each iteration's residuals file. A premise candidate is an
+    actor where two or more residuals missed cells they claimed, still hit
+    now: the fixes failed the same way, so the belief they share about the
+    actor is the suspect. For each, write that belief down in one sentence,
+    and add **test the premise** to the brief: the observation that would
+    come out differently if it were false, before another residual against
+    that actor. Recommending "iterate" over a candidate without it proposes a
+    third fix on the same belief. No candidate is a finding too: say the
+    check ran.
+11. **Check the register** (ADR-031). Run `journey.py register`, and
     `assume touching "iteration <n>"` with the residuals this iteration
     adopted, changed or removed. The brief carries a register line: the
     exposure, how much of it is load-bearing, and the rows this iteration
@@ -312,8 +327,8 @@ decides whether the architecture is done enough to build on.
     into the brief by ID: settle it now, defer it again to a named step, or
     accept it open. A non-empty "said settled, still open" list goes in too.
     Never close a row to make the gate look cleaner.
-11. **Gate:** issue the decision brief. **STOP.**
-12. Log the decision with `decision answer ... --assumptions`, naming the rows
+12. **Gate:** issue the decision brief. **STOP.**
+13. Log the decision with `decision answer ... --assumptions`, naming the rows
     the gate settled, and append the iteration to
     `stressor-iteration-history.md`.
 
@@ -324,6 +339,7 @@ decides whether the architecture is done enough to build on.
 | Impact fell materially; residue is on non-critical paths | **Proceed** |
 | Impact fell; critical-path actors still highly vulnerable | **Iterate** |
 | Impact flat despite implemented residuals | **Stop and reassess** — the path map is probably incomplete |
+| The same cells survive two residuals on one actor | **Test the premise** before a third residual: the fixes are fine, the belief about the actor is not |
 | Residuals adding complexity faster than they remove impact | **Challenge, then proceed**: `ablate` the deepest subtree first. Diminishing returns are a reason to stop adding, and to check what could come out |
 | Each iteration keeps finding new actors | **Back to discovery** — the boundary is not settled |
 | Team does not believe the path map | **Back to discovery** — a matrix over a disbelieved map is theatre |
@@ -348,10 +364,10 @@ A journey health check. Audit the work, not the plan.
    the index. An HLD that exists but has three unfilled template sections is
    not an artifact.
    Then **read** `<base>/sections/trace.md` and run `scan docs`. Its `KO`,
-   `BASE`, `REG` and `REF` items are the starting evidence for *Knock-on
-   changes unfinished*, *Stale figures quoted* and *Assumptions unregistered*
-   below. Confirm each in the document before counting it.
-3. Check for the twelve journey failures:
+   `BASE`, `REG`, `REF` and `STAND` items are the starting evidence for
+   *Knock-on changes unfinished*, *Stale figures quoted*, *Assumptions
+   unregistered* and *Residuals on unchecked facts* below. Confirm each in the document before counting it.
+3. Check for the thirteen journey failures:
 
    | Failure | How it looks | Why it matters |
    |---|---|---|
@@ -367,6 +383,7 @@ A journey health check. Audit the work, not the plan.
    | Human actors unwalked | an operator, approver or break-glass holder registered but never walked | the levers they hold were never tested end to end |
    | Stale figures quoted | an HLD or brief quotes impact figures from a matrix scored before a decision that changed the actor set | the number describes a design that no longer exists |
    | Assumptions undrained | `journey.py register` lists rows said settled and still open, deferred to a step that passed, or resting on something superseded | the register no longer says what the design rests on, and real exposure is buried among answered rows |
+   | Residuals on unchecked facts | a residual's ADR names no `Stands on` fact, or is Accepted on a row still Open | the matrix credits a reduction to a fact nobody checked, and the first sign it is false is the incident |
 
 4. Rate health: **Strong / Adequate / At risk / Failing**, with the specific
    evidence for the rating.

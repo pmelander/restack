@@ -7,7 +7,8 @@ inconsistencies a script can find without judgement: an ID cited with no
 definition, a register row whose status a later line contradicts, a Knock-on
 row claiming a document was updated when it was not, an amendment written as a
 footnote, a superseded ADR still cited as current, a matrix scored before a
-decision that changed the actor set, a row total that does not add up.
+decision that changed the actor set, a row total that does not add up, a
+residual's ADR standing on a fact nobody proved (ADR-035).
 
 The output is a worklist, not a verdict (ADR-021). Every item is a place to
 look; the reader confirms it by opening the document, and decides what it
@@ -53,6 +54,7 @@ CHECKS = {
     "ALERT": "runbook alerts defined nowhere else",
     "PH": "placeholders left in documents",
     "PDF": "exports older than their source",
+    "STAND": "residuals standing on unproven facts",
 }
 LABELS = {**CHECKS, "TERM": "passages still using a replaced term", "CITE": "citations"}
 
@@ -918,9 +920,87 @@ def check_pdf(c: Corpus) -> list[Finding]:
     return out
 
 
+STAND_LEVELS = ("asserted", "cited", "walked", "run", "observed")
+PROVEN = {"run", "observed"}
+
+
+def header_field(doc: Doc, name: str) -> tuple[int, str] | None:
+    """(line index, value) of a `**Name:** value` line in a document's header."""
+    pattern = re.compile(rf"\s*\*\*{re.escape(name)}:?\*\*:?\s*(.*)", re.IGNORECASE)
+    for i, line in enumerate(doc.lines[: max(doc.body_start, 1) + 5]):
+        m = pattern.match(line)
+        if m:
+            return i, m.group(1).strip()
+    return None
+
+
+def check_stand(c: Corpus) -> list[Finding]:
+    """What a residual's ADR stands on (ADR-035): `fact · level · evidence or A-<n>`.
+
+    A residual clears its stressors because of one fact about its mechanism.
+    Below `run` the fact is an assumption and belongs in the register; an
+    Accepted decision standing on a row still open is the item to look at."""
+
+    def residual_driven(adr: Adr) -> bool:
+        f = header_field(adr.doc, "Addresses residuals")
+        return bool(f) and not placeholder(f[1]) and not re.match(r"\W*none\b", strip_md(f[1]), re.I)
+
+    residual = [a for a in sorted(c.adrs.values(), key=lambda a: a.number)
+                if not a.retired and residual_driven(a)]
+    fields = {a.number: header_field(a.doc, "Stands on") for a in residual}
+    out: list[Finding] = []
+    # Required from the first residual ADR that names what it stands on: the
+    # ones before it predate the field and are not flagged.
+    adopted = next((k for k, a in enumerate(residual) if fields[a.number]), None)
+    if adopted is not None:
+        missing = [a for a in residual[adopted:] if not fields[a.number]]
+        if missing:
+            out.append(Finding("STAND", "adr/", None,
+                               f"{len(missing)} residual ADR(s) from {residual[adopted].label} on, "
+                               f"where Stands on became routine, name no fact they stand on",
+                               [a.doc.rel for a in missing][:12]))
+    for adr in residual:
+        field_ = fields[adr.number]
+        if not field_:
+            continue
+        i, value = field_
+        parts = [strip_md(p) for p in value.split("·")]
+        level = next((p.lower() for p in parts if p.lower() in STAND_LEVELS), None)
+        ids = sorted({int(m) for m in A_ID.findall(value)})
+        if placeholder(value):
+            out.append(Finding("STAND", adr.doc.rel, i + 1, f"{adr.label}: Stands on is empty"))
+            continue
+        if level is None:
+            out.append(Finding("STAND", adr.doc.rel, i + 1,
+                               f"{adr.label}: Stands on gives no level; write `fact · level · "
+                               f"evidence`, the level one of {', '.join(STAND_LEVELS)}"))
+            continue
+        after = [p for p in parts[parts.index(next(p for p in parts if p.lower() == level)) + 1:] if p]
+        if level not in PROVEN and not ids:
+            out.append(Finding("STAND", adr.doc.rel, i + 1,
+                               f"{adr.label}: stands on a fact that is only {level}, and names no "
+                               f"register row; below run the fact is an assumption"))
+        elif level in PROVEN and not after:
+            out.append(Finding("STAND", adr.doc.rel, i + 1,
+                               f"{adr.label}: stands on a fact marked {level}, with no evidence named"))
+        if not re.match(r"\W*accepted", adr.status, re.IGNORECASE):
+            continue
+        for n in ids:
+            row = c.assumptions.get(n)
+            if row is None:
+                continue                                # REF reports an undefined ID
+            status = row["status"] or "of unknown status"
+            if row["status"] is None or re.match(r"open|partly", row["status"], re.IGNORECASE):
+                out.append(Finding("STAND", adr.doc.rel, i + 1,
+                                   f"{adr.label} is Accepted and stands on {row['id']}, still "
+                                   f"{status} in the register",
+                                   [f"{c.register.rel}:{row['line']}"] if c.register else []))
+    return out
+
+
 RUNNERS = {"REF": check_ref, "REG": check_reg, "KO": check_ko, "AM": check_am,
            "SUP": check_sup, "BASE": check_base, "MX": check_mx, "ALERT": check_alert,
-           "PH": check_ph, "PDF": check_pdf}
+           "PH": check_ph, "PDF": check_pdf, "STAND": check_stand}
 
 
 # --------------------------------------------------------------------------

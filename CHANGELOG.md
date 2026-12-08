@@ -7,6 +7,26 @@ individual skills carry their own `version:` in frontmatter.
 
 ### Added
 
+- **A residual names the fact it stands on** (ADR-035). Residual
+  identification gains a step: the one fact about the residual's mechanism
+  that makes it clear the cluster, and how far it got: `asserted`, `cited`,
+  `walked`, `run` or `observed`. Below `run` the fact is a register row the
+  residual depends on. The residual's ADR carries it as a `Stands on:` header
+  line, the iterate gate names reductions resting on unchecked facts, and
+  `/restack-journey review` gains a thirteenth failure, *Residuals on
+  unchecked facts*. `/restack-trace` gains `STAND`: a residual ADR with no
+  `Stands on` line (from the first that has one), a fact below `run` with no
+  register row, `run` with no evidence, and an Accepted ADR standing on a row
+  still Open. Adapted from `pstack`'s `blast-radius`.
+- **A shared premise is tested before a third residual** (ADR-036).
+  `matrix.py premise` reads the iterations' matrices and residuals files and
+  lists the actors where two or more residuals missed cells they claimed,
+  still hit now, with the lens of those cells. The iterate gate runs it from
+  the second iteration and offers **test the premise** for each: write the
+  belief the residuals shared in one sentence, register it, and run the
+  observation that would disprove it before another residual on that actor.
+  Residual identification gains it as a third failure mode. Adapted from
+  `pstack`'s `attack-the-premise`.
 - **The band opens the view.** The journey line above the prompt ends in an
   **Open view** button that opens the `/restack-view` pane, and reads **Close
   view** while it is up: a click, or ctrl+x tab then `v` in the terminal. It

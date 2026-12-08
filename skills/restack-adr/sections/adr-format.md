@@ -11,6 +11,7 @@
 **Stressors addressed:** [the stressors this decision's residual clears, with their tags]
 **Technical story:** [optional ticket reference]
 **Review date:** [when to run /restack-adr review — default 6 months]
+**Stands on:** [residual-driven only: the one fact the residual clears its stressors because of · asserted | cited | walked | run | observed · the evidence, or A-<n>]
 **Challenged by removal:** [only once challenged: YYYY-MM-DD, kept (D<n>): what would come back, by lens — `docs/stressor-analysis/ablation-<date>-<slug>.md`]
 **Assumptions:** [settles A-<n>, ...; rests on A-<n>, ... | none]
 
@@ -80,6 +81,26 @@ unnecessary from the code alone.
 
 Write `none — not residual-driven` when the decision came from somewhere else.
 An empty field is ambiguous; an explicit "none" is information.
+
+**Stands on.** Residual-driven decisions only (ADR-035 in the ReStack
+repository). A residual clears its stressors because of one fact about its
+mechanism: "the broker keeps a message until it is acknowledged, across a zone
+loss". Write that fact, how far it got, and what shows it, separated by `·`:
+
+| Level | Means |
+|---|---|
+| `asserted` | someone said so, and nothing checked it |
+| `cited` | a document, a vendor page, or a line of code or config says so |
+| `walked` | the failure was walked on the path map, and it does not reach the actor |
+| `run` | a probe, a spike or a test against the real component showed it |
+| `observed` | the running system has shown it: a log, an incident, a game day |
+
+Below `run` the fact is an assumption: the last part names its register row,
+and the `Assumptions` line rests on that row. At `run` or `observed` the last
+part names the evidence. An Accepted decision standing on a row still Open is
+a decision built on a belief, and `/restack-trace` lists it (`STAND`). The
+field is what an inheritor checks first: if the fact has stopped being true,
+the residual has stopped working, whatever the matrix says.
 
 **Review date.** A decision with no review date is never revisited, and
 unrevisited decisions are how architectures rot while everyone follows them.

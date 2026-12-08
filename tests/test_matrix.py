@@ -17,6 +17,11 @@ engagement and the residuals proposed between them, with the arithmetic known:
   claims residuals-iter2.md): 5 cells leave, 1 comes back on OC, S-1 × RS
   re-opens; S-4 × RS stays cleared (R4 claims it too), S-12 × OC is circular,
   S-3 × BG names an actor the matrix no longer has. Net 23 → 20.
+- premise-* (ADR-036): a second engagement over three iterations. R1 (a
+  retry) and R6 (a circuit breaker) both claim S-1 × PS and S-3 × PS, and
+  both miss: PS is the one premise candidate. R3 and R4 both miss S-4 × SM in
+  round 1, and R5 clears it in round 2: a candidate over round 1 alone,
+  settled over both. R2 clears everything it claims.
 
 The script must never change a score: only `totals --write` writes, and only
 the margins.
@@ -262,6 +267,71 @@ class Ablate(unittest.TestCase):
         self.assertEqual(run("ablate", "matrix-iter3.md", "--remove", "RJ", "--residuals", "R9",
                              "--claims", "residuals-iter2.md")[0], 2)
         self.assertEqual(run("ablate", "matrix-iter3.md", "--remove", "RJ", "--substitute", "RJ")[0], 2)
+
+
+class Premise(unittest.TestCase):
+
+    ROUNDS = ("premise", "premise-iter1.md", "premise-iter2.md", "premise-iter3.md",
+              "--claims", "premise-residuals-1.md", "premise-residuals-2.md")
+
+    def test_two_residuals_missing_one_actor_is_a_candidate(self):
+        code, out = run(*self.ROUNDS)
+        self.assertEqual(code, 1, out)
+        self.assertIn("Premise candidates (1)", out)
+        self.assertIn("PS: R1 (round 1), R6 (round 2)", out)
+        self.assertIn("- S-1 × PS (X): missed by R1, R6", out)
+        self.assertIn("- S-3 × PS (X): missed by R1, R6", out)
+        self.assertIn("lens of the cells still hit: X 2", out)
+        self.assertIn("that R1 and R6 both assumed", out)
+
+    def test_each_round_lists_its_misses(self):
+        out = run(*self.ROUNDS)[1]
+        self.assertIn("Round 1, premise-residuals-1.md (premise-iter1.md → premise-iter2.md): 4 claimed "
+                      "cell(s) missed: R1 S-1 × PS, R1 S-3 × PS, R3 S-4 × SM, R4 S-4 × SM", out)
+        self.assertIn("Round 2, premise-residuals-2.md (premise-iter2.md → premise-iter3.md): 2 claimed "
+                      "cell(s) missed: R6 S-1 × PS, R6 S-3 × PS", out)
+
+    def test_a_miss_a_later_round_cleared_is_settled(self):
+        out = run(*self.ROUNDS)[1]
+        self.assertNotIn("\nSM:", out)
+        self.assertIn("Missed, then cleared by a later round (not candidates): S-4 × SM (R3, R4)", out)
+
+    def test_two_misses_in_one_round_are_a_candidate(self):
+        code, out = run("premise", "premise-iter1.md", "premise-iter2.md",
+                        "--claims", "premise-residuals-1.md")
+        self.assertEqual(code, 1, out)
+        self.assertIn("SM: R3 (round 1), R4 (round 1)", out)
+        self.assertNotIn("\nPS:", out)                  # one residual missed it: not yet a pattern
+
+    def test_cleared_cells_and_nothing_to_clear_are_not_misses(self):
+        # R2 cleared both its cells; R6's S-6 × BK cleared. Neither is a miss.
+        out = run(*self.ROUNDS)[1]
+        self.assertNotIn("× NT", out.split("Premise candidates")[0])
+        self.assertNotIn("S-6", out)
+
+    def test_one_residual_is_not_a_candidate(self):
+        code, out = run("premise", "premise-iter2.md", "premise-iter3.md",
+                        "--claims", "premise-residuals-2.md")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Premise candidates: none.", out)
+
+    def test_original_fixtures_have_no_candidate(self):
+        code, out = run("premise", "matrix-iter1.md", "matrix-iter2.md", "matrix-iter3.md",
+                        "--claims", "residuals-iter1.md", "residuals-iter2.md")
+        self.assertEqual(code, 0, out)
+
+    def test_premise_writes_nothing(self):
+        before = {p.name: p.read_bytes() for p in FIXTURES.iterdir()}
+        run(*self.ROUNDS)
+        self.assertEqual(before, {p.name: p.read_bytes() for p in FIXTURES.iterdir()})
+
+    def test_usage_errors(self):
+        self.assertEqual(run("premise", "premise-iter1.md", "--claims", "premise-residuals-1.md")[0], 2)
+        self.assertEqual(run("premise", "premise-iter1.md", "premise-iter2.md", "premise-iter3.md",
+                             "--claims", "premise-residuals-1.md")[0], 2)
+        self.assertEqual(run("premise", "premise-iter1.md", "premise-iter2.md",
+                             "--claims", "premise-iter1.md")[0], 2)          # no residual in it
+        self.assertEqual(run("premise", "premise-iter1.md", "premise-iter2.md")[0], 2)
 
 
 class Usage(unittest.TestCase):

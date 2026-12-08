@@ -21,13 +21,40 @@ the intentions, or the paths, it is not a residual.
    A residual designed for one named stressor protects against one named
    stressor. A residual designed for the mechanism protects against the class,
    including the members you never thought of. This is the entire game.
-4. **Re-score the residual's row against the full stressor set** — including
+4. **Name what it stands on.** A residual clears its cluster because of one
+   fact about its mechanism: "the broker keeps a message until it is
+   acknowledged, across a zone loss", "a settled charge can be refunded for
+   180 days". Most of the cells it claims clear because of that one fact, so
+   it deserves more checking than everything else about the residual. Write it
+   down, and say how far it got (below).
+5. **Re-score the residual's row against the full stressor set** — including
    stressors that were not hitting this actor. This is where the compound effect
    shows up, and where you discover a residual is worth more than it looked.
-5. **Check what the residual creates.** Every residual adds actors, intentions
+6. **Check what the residual creates.** Every residual adds actors, intentions
    or paths, and those are walkable and therefore stressable. A queue you added
    for resilience is now an actor that can fill, stall, lose messages, or
    reorder them. Name the new paths explicitly — they go into the next walk.
+
+#### What a residual stands on
+
+| Level | Means |
+|---|---|
+| `asserted` | someone said so, and nothing checked it |
+| `cited` | a document, a vendor page, or a line of code or config says so |
+| `walked` | the failure was walked step by step on the path map, and it does not reach the actor |
+| `run` | a probe, a spike or a test against the real component showed it |
+| `observed` | the running system has shown it: a log, an incident, a game day |
+
+Take the fact as far down the list as is cheap, and say where it stopped.
+`walked` sits below `run` because the path map is a model: walking shows the
+reasoning holds on the map, not that the component behaves the way the map
+says.
+
+**Below `run`, the fact is an assumption** (ADR-035). Register it with
+`assume add`: the residual in `Depends on it`, and the check that would
+settle it in `Validates it`, usually `Test:` or `Observe:`. It is load-bearing
+by construction, so the register counts it. A residual standing on an
+asserted fact is a forecast twice over: of the design, and of the fact.
 
 #### Residual shapes
 
@@ -62,12 +89,14 @@ ranked, and show the working:
 R1  Payment-intent queue between Order Service and Payment Gateway
     Clears:      5 cells across 4 stressors (provider down, spike, AZ loss, audit)
     Also helps:  2 cells not in the original cluster
+    Stands on:   the queue keeps an intent until settlement acknowledges it · cited · A-14
     Adds:        1 actor, 1 new path (async settlement), 2 new stressor surfaces
     Reversible:  yes - can run shadowed before cutover
     Leverage:    HIGH - one actor, seven cells, no data model change
 
 R2  Idempotency keys on the order intention
     Clears:      3 cells across 2 stressors
+    Stands on:   partners send the same key on a retry · asserted · A-15
     Adds:        0 actors, 1 new state store, changes the order contract
     Reversible:  no - contract change, partners depend on it once shipped
     Leverage:    MEDIUM - real gain, but a one-way door on the contract
@@ -78,11 +107,13 @@ the cells themselves: `**Clears N cells:**`, then one `- S-<n>: <actor>,
 <actor>` line per stressor, and the cells outside the cluster on a line that
 starts `**Outside the cluster:**`. A count nobody can check is a forecast
 nobody can trust; `matrix.py claims` checks this list against the matrix.
+Then one line, `**Stands on:** <fact> · <level> · <evidence, or A-<n>>`,
+which the residual's ADR copies into its header.
 
 Rank by leverage, then re-rank by reversibility when terrain is minefield: there,
 a reversible residual with 70% of the benefit beats a one-way door with 100%.
 
-#### Two failure modes to watch for
+#### Three failure modes to watch for
 
 **Residual inflation.** Proposing a residual for every high cell produces an
 architecture that is a pile of defensive machinery nobody understands. If the
@@ -95,3 +126,27 @@ implemented and the path re-walked, the matrix improvement is a prediction.
 Always mark residuals `proposed` or `implemented`, and always say which set the
 reported total counts — `/restack-journey iterate` depends on that distinction to make
 an honest call.
+
+**A third residual on the same premise.** When two residuals against one
+actor have both left the cells they claimed at 1 after the re-score, the
+fixes are not what failed: the belief they share about the actor is. A retry,
+then a circuit breaker, on a payment service both assume the provider's
+failures are brief. If the stressors still hitting it are lasting outages, a
+third timing mechanism misses the same way. `matrix.py premise` finds these
+actors (ADR-036). For each one:
+
+1. **Write the premise down**: the one sentence about the actor that every
+   missed residual assumed.
+2. **Name the observation that would come out differently if it were false.**
+   Look at how the missed cells are distributed, not only how many there
+   are: the output gives their lens, and a single lens is a strong hint.
+3. **Register it** with `assume add`, that observation in `Validates it`, and
+   propose the observation (a walk, a discovery probe, an ask) before another
+   residual against that actor.
+4. **If the evidence contradicts it**, go back to step 2 of the method with
+   what the missed cells share that the premise did not predict. Change what
+   puts the actor on the losing side, rather than adding a mechanism that
+   cleans up after it.
+
+Testing the premise first is a recommendation in the approach gate's brief,
+not a step taken on the architect's behalf.

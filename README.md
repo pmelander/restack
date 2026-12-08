@@ -334,6 +334,16 @@ and score what comes back
 ([ADR-028](docs/adr/ADR-028-residuals-challenged-by-removal.md)). A residual
 that survives keeps a tested reason in its ADR.
 
+**They say what a residual stands on.** A residual clears its stressors
+because of one fact about its mechanism, and the toolkit asks for that fact
+and how far it got: asserted, cited, walked, run, or observed in the running
+system. Below run it is a register row, and an accepted decision resting on an
+open row shows up in `/restack-trace`
+([ADR-035](docs/adr/ADR-035-residuals-name-the-fact-they-stand-on.md)). When
+two residuals on one actor both miss the cells they claimed, the iterate gate
+asks for the belief they shared to be tested before a third is proposed
+([ADR-036](docs/adr/ADR-036-a-shared-premise-is-tested-before-a-third-residual.md)).
+
 **They close what they open.** Every unverified belief goes into a register,
 and a register that only grows stops saying what the design rests on. Each
 decision says which rows it settles, the steps that settle rows look for them,

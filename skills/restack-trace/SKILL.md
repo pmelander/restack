@@ -1,6 +1,6 @@
 ---
 name: restack-trace
-version: 1.0.3
+version: 1.1.0
 preamble-tier: 1
 model: sonnet
 description: |
@@ -8,7 +8,7 @@ description: |
   and never defined, register rows a later line contradicts, Knock-on changes
   recorded but not made, amendments written as footnotes, superseded ADRs still
   cited as current, matrices scored before an actor-set change, totals that do
-  not add up. A read-only script does the bookkeeping; the output is a
+  not add up, residuals whose ADR stands on a fact nobody proved. A read-only script does the bookkeeping; the output is a
   worklist to confirm, never a verdict.
   Use when asked to "trace the docs", "check the documents for drift", "what
   still cites ADR-12", "did the amendment reach the body", or "is the register

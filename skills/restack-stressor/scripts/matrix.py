@@ -7,7 +7,9 @@ totals, the comparison between iterations against the right stressor set, and
 whether every cell a residual claims to clear was a 1 to begin with (ADR-025).
 For a challenge by removal it does the arithmetic and leaves the judgement in
 the files the architect writes: which actors share a substrate, and what
-happens to each row when an actor goes (ADR-028).
+happens to each row when an actor goes (ADR-028). Across iterations it lists
+the actors where two residuals missed the cells they claimed, so the premise
+they shared is tested before a third is proposed (ADR-036).
 
     python matrix.py totals MATRIX [--write]
         margins checked (or filled with --write), unknown cells, reading aids
@@ -20,6 +22,8 @@ happens to each row when an actor goes (ADR-028).
     python matrix.py ablate MATRIX --remove COLS [--residuals R,R --claims FILE...]
                                    [--classify FILE] [--substitute ACTOR|none] [--aspiration COL]
         a removal scored: what vanishes, what moves, what re-opens, the net (ADR-028)
+    python matrix.py premise MATRIX MATRIX [MATRIX...] --claims RESIDUALS [RESIDUALS...]
+        actors where two or more residuals missed claimed cells still hit (ADR-036)
 
 Reads any layout the toolkit has produced: `| Stressor | Lens | A | B | Σ |`,
 `| # | Stressor | A | B | TOTAL |`, dots or zeros for empty cells. A cell is
@@ -716,6 +720,93 @@ def ablate(path: Path, remove: list[str], residuals: list[str], claim_files: lis
 
 
 # --------------------------------------------------------------------------
+# premise
+
+
+def premise(matrices: list[Path], claim_files: list[Path]) -> tuple[list[str], bool]:
+    """Actors where two or more residuals missed the cells they claimed (ADR-036).
+
+    Round n is claim_files[n-1], proposed against matrices[n-1] and re-scored in
+    matrices[n]. A residual misses a cell when the cell was 1 before it, and the
+    re-score still has it at 1 with the stressor and the actor both still there.
+    A miss counts only while the cell is still 1 in the last matrix: one a later
+    residual cleared is reported as settled. Two residuals missing on one actor
+    are two fixes failing the same gate, and the premise they share is the
+    suspect. Naming that premise is the architect's; this only finds where."""
+    if len(matrices) < 2:
+        raise UsageError("premise needs two or more matrices: the one a round's residuals were "
+                         "proposed against, and the re-score after them")
+    if len(claim_files) != len(matrices) - 1:
+        raise UsageError(f"{len(matrices)} matrices make {len(matrices) - 1} round(s): pass "
+                         f"{len(matrices) - 1} residuals file(s) with --claims, one per round, in order")
+    ms = [Matrix(p) for p in matrices]
+    grids = [m.cells() for m in ms]
+    last, glast = ms[-1], grids[-1]
+    lens: dict[str, str] = {}
+    for m in ms:
+        lens.update({m.key(c): lens_of(m, c) for _, c in m.rows})
+
+    def hit(grid: dict, s: str, a: str) -> bool:
+        v = grid.get(s, {}).get(a)
+        return bool(v and v[0])
+
+    out = [f"Premise check: {len(claim_files)} round(s) over {len(ms)} matrices ("
+           + " → ".join(p.name for p in matrices) + ")",
+           "A residual misses a cell it claimed when the re-score after it still has the cell at 1."]
+    missed: dict[str, dict[str, list[str]]] = collections.defaultdict(lambda: collections.defaultdict(list))
+    first_round: dict[str, int] = {}
+    for n, (f, before, after) in enumerate(zip(claim_files, ms, ms[1:]), 1):
+        gb, ga = grids[n - 1], grids[n]
+        parsed = parse_claims(f, before.actors)
+        if not parsed:
+            raise UsageError(f"{f}: no residual with a `**Clears N cells:**` list was found")
+        here = []
+        for name, r in parsed.items():
+            for s, a in dict.fromkeys(r["cells"] + r["outside"]):
+                if not hit(gb, s, a) or s not in ga or a not in after.actors:
+                    continue            # nothing to clear, or nothing left to score: `claims` says which
+                if hit(ga, s, a):
+                    here.append(f"{name} {s} × {a}")
+                    if name not in missed[a][s]:
+                        missed[a][s].append(name)
+                    first_round.setdefault(name, n)
+        out.append(f"\nRound {n}, {f.name} ({before.path.name} → {after.path.name}): "
+                   + (f"{len(here)} claimed cell(s) missed: {', '.join(here)}" if here
+                      else "every claimed cell it could clear was cleared"))
+
+    candidates, settled = [], []
+    for a, cells in missed.items():
+        still = {s: names for s, names in cells.items() if a in last.actors and hit(glast, s, a)}
+        for s, names in cells.items():
+            if s not in still:
+                settled.append(f"{s} × {a} ({', '.join(names)})")
+        residuals = list(dict.fromkeys(x for names in still.values() for x in names))
+        if len(residuals) >= 2:
+            candidates.append((a, residuals, still))
+
+    if not candidates:
+        out.append(f"\nPremise candidates: none. No actor has two residuals that missed cells still "
+                   f"1 in {last.path.name}.")
+    else:
+        out.append(f"\nPremise candidates ({len(candidates)}): an actor where two or more residuals "
+                   f"missed claimed cells that are still 1 in {last.path.name}.")
+    for a, residuals, still in sorted(candidates, key=lambda c: (-len(c[1]), c[0])):
+        out.append(f"\n{a}: " + ", ".join(f"{x} (round {first_round[x]})" for x in residuals))
+        for s, names in still.items():
+            out.append(f"  - {s} × {a} ({lens.get(s, '—')}): missed by {', '.join(names)}")
+        spread = collections.Counter(lens.get(s, "—") for s in still)
+        out.append("  lens of the cells still hit: " + ", ".join(f"{k} {v}" for k, v in spread.most_common()))
+        who = (f"{residuals[0]} and {residuals[1]} both" if len(residuals) == 2
+               else f"{', '.join(residuals[:-1])} and {residuals[-1]} all")
+        out.append(f"  Write down the one sentence about {a} that {who} assumed, "
+                   f"register it, and name the observation that would come out differently if it were "
+                   f"false. Test it before another residual is proposed against {a}.")
+    if settled:
+        out.append(f"\nMissed, then cleared by a later round (not candidates): {', '.join(settled)}")
+    return out, bool(candidates)
+
+
+# --------------------------------------------------------------------------
 
 
 def main(argv: list[str]) -> int:
@@ -747,6 +838,9 @@ def main(argv: list[str]) -> int:
     p.add_argument("--classify")
     p.add_argument("--substitute")
     p.add_argument("--aspiration")
+    p = sub.add_parser("premise")
+    p.add_argument("matrices", nargs="+")
+    p.add_argument("--claims", nargs="+", required=True)
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:
@@ -758,7 +852,7 @@ def main(argv: list[str]) -> int:
     try:
         files = [getattr(args, n, None) for n in ("matrix", "before", "after", "residuals",
                                                    "groups", "classify")]
-        for value in files + list(getattr(args, "claims", [])):
+        for value in files + list(getattr(args, "claims", [])) + list(getattr(args, "matrices", [])):
             if value and not Path(value).is_file():
                 raise UsageError(f"no such file: {value}")
         if args.command == "totals":
@@ -770,6 +864,8 @@ def main(argv: list[str]) -> int:
                                   Path(args.after) if args.after else None)
         elif args.command == "rollup":
             out, flagged = rollup(Path(args.matrix), Path(args.groups))
+        elif args.command == "premise":
+            out, flagged = premise([Path(f) for f in args.matrices], [Path(f) for f in args.claims])
         else:
             out, flagged = ablate(Path(args.matrix), names(args.remove), names(args.removed_residuals),
                                   [Path(f) for f in args.claims],
