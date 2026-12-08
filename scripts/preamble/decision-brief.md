@@ -19,6 +19,11 @@ A brief has two parts, issued together in one turn:
      `(Recommended)`; `description`: one line on what it buys and what it
      costs, under 150 characters.
 
+**Save the brief before the call** (ADR-037): write it to a scratch file and
+run `journey.py decision brief D<N> --file <that file>` (see *Journey Files*).
+The decisions log keeps only the title; the saved brief is what lets an
+interrupted one be re-issued as it was asked.
+
 Then stop. Writing the brief is not asking it: a brief left in the message
 with no call after it is the conclusion-in-prose failure the stop gates exist
 to prevent.
@@ -121,7 +126,15 @@ A rejected, interrupted or cancelled `AskUserQuestion` call (a host restart, a
 dismissed dialog) is **not an answer**. It is not "no", and it is not consent to
 the recommendation. Do not proceed on the recommendation and do not log a
 decision. On resumption, say that `D<N>` is unanswered and re-issue it
-unchanged, the brief and the call. If the architect answers in chat instead, that is the answer: record
+unchanged, the brief and the call, from `docs/journey/briefs/D<N>.md`.
+
+**If no brief was saved** (an entry opened before briefs were kept, or written
+without the helper), rebuild it from the entry's question and the journey as
+it stands now, and head it `### D<N> — <title> (rebuilt <date>; the original
+was not saved)`. Say in one line that its options may differ from the ones
+first offered. Save the rebuilt brief, then issue it. An open question the
+architect has not answered still needs answering: leaving it out of the
+re-issue because the original text is gone hides it. If the architect answers in chat instead, that is the answer: record
 it in their words. **No decision is logged without a recorded answer.**
 
 ### If AskUserQuestion is unavailable

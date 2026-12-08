@@ -128,6 +128,11 @@ A brief has two parts, issued together in one turn:
      `(Recommended)`; `description`: one line on what it buys and what it
      costs, under 150 characters.
 
+**Save the brief before the call** (ADR-037): write it to a scratch file and
+run `journey.py decision brief D<N> --file <that file>` (see *Journey Files*).
+The decisions log keeps only the title; the saved brief is what lets an
+interrupted one be re-issued as it was asked.
+
 Then stop. Writing the brief is not asking it: a brief left in the message
 with no call after it is the conclusion-in-prose failure the stop gates exist
 to prevent.
@@ -230,7 +235,15 @@ A rejected, interrupted or cancelled `AskUserQuestion` call (a host restart, a
 dismissed dialog) is **not an answer**. It is not "no", and it is not consent to
 the recommendation. Do not proceed on the recommendation and do not log a
 decision. On resumption, say that `D<N>` is unanswered and re-issue it
-unchanged, the brief and the call. If the architect answers in chat instead, that is the answer: record
+unchanged, the brief and the call, from `docs/journey/briefs/D<N>.md`.
+
+**If no brief was saved** (an entry opened before briefs were kept, or written
+without the helper), rebuild it from the entry's question and the journey as
+it stands now, and head it `### D<N> — <title> (rebuilt <date>; the original
+was not saved)`. Say in one line that its options may differ from the ones
+first offered. Save the rebuilt brief, then issue it. An open question the
+architect has not answered still needs answering: leaving it out of the
+re-issue because the original text is gone hides it. If the architect answers in chat instead, that is the answer: record
 it in their words. **No decision is logged without a recorded answer.**
 
 ### If AskUserQuestion is unavailable
@@ -341,6 +354,7 @@ path is no longer translated for a Windows Python.
 | When | Command |
 |---|---|
 | **before** issuing a decision brief | `decision open "<question>" --gate <terrain\|confidence\|iterate\|approach\|brief>` prints the brief's number, `D<n>` |
+| the brief is written, **before** its call | write it to a scratch file, then `decision brief D<n> --file <that file>`: saved as `journey/briefs/D<n>.md` and linked from the entry, so an interrupted brief can be re-issued as it was |
 | the architect has answered | `decision answer D<n> --answer "..." --rationale "..." --actors no --assumptions none` (or `--actors "yes: added <actor>"`; `--assumptions "settles A-3, A-7; changes A-9; raises A-12"`; `--supersedes D<m>` when it reverses one) |
 | a belief the design relies on is unverified | `assume add "<belief>" --source "..." --validates "..." --depends "..."` prints `A-<n>` |
 | only someone outside the design can settle it (a handoff ask) | the same, plus `--ask "<recipient>"`: the team or role that would answer |
@@ -395,10 +409,13 @@ neither is the architect reading it or saying which sections are going out.
 `journey.py asks` lists what is open, by recipient, with when each was last
 asked.
 
-**Number a brief before you ask it.** `decision open` writes the entry with
-`Answer: (open)`. If the session is interrupted, the open entry is the record:
-on resumption, re-issue that brief under the same number, unchanged. Never
-infer an answer from an open entry, and never reuse its number.
+**Number a brief before you ask it, and save it before you ask it.**
+`decision open` writes the entry with `Answer: (open)`, and `decision brief`
+keeps the brief itself in `docs/journey/briefs/D<n>.md`. If the session is
+interrupted, those are the record: on resumption, re-issue the saved brief
+under the same number, unchanged. `check` lists every open decision and
+whether its brief was saved. Never infer an answer from an open entry, and
+never reuse its number.
 
 **If the helper refuses**, it says why. "Not canonical" means the file is in
 an older shape. Do not restructure it by hand. Append in the file's own shape

@@ -26,6 +26,7 @@ path is no longer translated for a Windows Python.
 | When | Command |
 |---|---|
 | **before** issuing a decision brief | `decision open "<question>" --gate <terrain\|confidence\|iterate\|approach\|brief>` prints the brief's number, `D<n>` |
+| the brief is written, **before** its call | write it to a scratch file, then `decision brief D<n> --file <that file>`: saved as `journey/briefs/D<n>.md` and linked from the entry, so an interrupted brief can be re-issued as it was |
 | the architect has answered | `decision answer D<n> --answer "..." --rationale "..." --actors no --assumptions none` (or `--actors "yes: added <actor>"`; `--assumptions "settles A-3, A-7; changes A-9; raises A-12"`; `--supersedes D<m>` when it reverses one) |
 | a belief the design relies on is unverified | `assume add "<belief>" --source "..." --validates "..." --depends "..."` prints `A-<n>` |
 | only someone outside the design can settle it (a handoff ask) | the same, plus `--ask "<recipient>"`: the team or role that would answer |
@@ -80,10 +81,13 @@ neither is the architect reading it or saying which sections are going out.
 `journey.py asks` lists what is open, by recipient, with when each was last
 asked.
 
-**Number a brief before you ask it.** `decision open` writes the entry with
-`Answer: (open)`. If the session is interrupted, the open entry is the record:
-on resumption, re-issue that brief under the same number, unchanged. Never
-infer an answer from an open entry, and never reuse its number.
+**Number a brief before you ask it, and save it before you ask it.**
+`decision open` writes the entry with `Answer: (open)`, and `decision brief`
+keeps the brief itself in `docs/journey/briefs/D<n>.md`. If the session is
+interrupted, those are the record: on resumption, re-issue the saved brief
+under the same number, unchanged. `check` lists every open decision and
+whether its brief was saved. Never infer an answer from an open entry, and
+never reuse its number.
 
 **If the helper refuses**, it says why. "Not canonical" means the file is in
 an older shape. Do not restructure it by hand. Append in the file's own shape

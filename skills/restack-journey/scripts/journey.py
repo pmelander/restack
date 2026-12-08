@@ -21,6 +21,7 @@ and keeping a register row and its status lines in step.
     journey.py register                       the register's load and four worklists (read-only)
     journey.py decision next                 the number the next brief takes
     journey.py decision open "<question>" [--gate brief]
+    journey.py decision brief D7 --file <path>    save the brief as issued, for a re-issue
     journey.py decision answer D7 --answer "..." --rationale "..." --actors no --assumptions none
     journey.py decision note D7 [--actors no] [--assumptions none]   an answered decision that never said
     journey.py history add --command "/restack-x y" --outcome "..." [--decision D7]   notes a stale position
@@ -51,6 +52,7 @@ from pathlib import Path
 
 REGISTER = "journey/assumptions-register.md"
 LOG = "journey/decisions-log.md"
+BRIEFS = "journey/briefs"
 STATE = "journey/journey-state.md"
 ITERATIONS = "journey/stressor-iteration-history.md"
 ADRS = "adr"
@@ -981,6 +983,81 @@ def decision_open(root: Path, question: str, gate: str, date: str) -> str:
     return f"D{n}"
 
 
+def decision_brief(root: Path, ident: str, source: Path) -> str:
+    """Save an open decision's brief as issued: `journey/briefs/D<n>.md`, linked from its entry.
+
+    A brief interrupted before it is answered is re-issued unchanged, and the
+    decisions log holds only its title. This keeps the rest. A second save of
+    the same text is a no-op; a different text is refused, because a re-issue
+    is unchanged and a changed question is a new decision."""
+    m = re.fullmatch(r"D(\d+)", ident.strip(), re.IGNORECASE)
+    if not m:
+        raise UsageError(f"'{ident}' is not a decision ID (D7)")
+    n = int(m.group(1))
+    if not source.is_file():
+        raise UsageError(f"no such file: {source}")
+    body = source.read_text(encoding="utf-8-sig").replace("\r\n", "\n").strip("\n").split("\n")
+    if not any(re.match(rf"#{{1,4}}\s+D{n}(?!\d)", line) for line in body):
+        raise Refused(f"{source.name} has no heading naming D{n} (`### D{n} — <title>`); "
+                      f"a brief saved under the wrong number is re-issued as the wrong decision")
+    path = root / LOG
+    if not path.exists():
+        raise Refused(f"{LOG} does not exist; `decision open` the brief first")
+    lines, newline = read(path)
+    shape = log_shape(lines)
+    if shape["problems"]:
+        raise Refused(f"{LOG} is not canonical: " + "; ".join(shape["problems"][:3]))
+    start = shape["entries"].get(n)
+    if start is None:
+        raise Refused(f"D{n} has no entry; `decision open` it first so it has its number")
+    end = next((j for j in range(start + 1, len(lines)) if lines[j].startswith("## ")), len(lines))
+    entry = lines[start + 1:end]
+    if not any(re.match(r"^- \*\*Answer:\*\*\s*\(open\)\s*$", l) for l in entry):
+        raise Refused(f"D{n} is answered; a brief is saved when it is issued, before the answer")
+    rel = f"briefs/D{n}.md"
+    target = root / BRIEFS / f"D{n}.md"
+    if target.exists():
+        saved = "\n".join(read(target)[0]).strip("\n").split("\n")
+        if [l.rstrip() for l in saved] == [l.rstrip() for l in body]:
+            return f"D{n}: the brief is already saved, unchanged ({BRIEFS}/D{n}.md)"
+        raise Refused(f"D{n} already has a saved brief ({BRIEFS}/D{n}.md), and this one differs. "
+                      f"An interrupted brief is re-issued unchanged; a changed question is a new "
+                      f"decision that supersedes D{n}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("\n".join(body) + "\n", encoding="utf-8", newline="\n")
+    if not any(l.startswith("- **Brief:**") for l in entry):
+        at = next((start + 1 + k + 1 for k, l in enumerate(entry) if l.startswith("- **Gate:**")),
+                  field_slot(lines, start, end))
+        lines.insert(at, f"- **Brief:** {rel}")
+        write(path, lines, newline)
+    return f"D{n}: brief saved ({BRIEFS}/D{n}.md)"
+
+
+def open_briefs(root: Path) -> list[str]:
+    """Each open decision, and whether its brief was saved (for `check`)."""
+    path = root / LOG
+    if not path.exists():
+        return []
+    lines = read(path)[0]
+    out, current, is_open = [], None, False
+
+    def flush():
+        if current is not None and is_open:
+            saved = (root / BRIEFS / f"D{current}.md").exists()
+            out.append(f"D{current}: brief saved ({BRIEFS}/D{current}.md); re-issue it unchanged" if saved
+                       else f"D{current}: no brief saved; rebuild it and say it is rebuilt")
+
+    for line in lines:
+        if line.startswith("## "):
+            flush()
+            m = D_HEADING.match(line)
+            current, is_open = (int(m.group(1)) if m else None), False
+        elif re.match(r"^- \*\*Answer:\*\*\s*\(open\)\s*$", line):
+            is_open = True
+    flush()
+    return out
+
+
 def decision_answer(root: Path, ident: str, answer: str, rationale: str, actors: str,
                     supersedes: str | None, assumptions: str) -> str:
     path = root / LOG
@@ -1693,6 +1770,8 @@ def check(root: Path) -> tuple[list[str], bool]:
         position = position_note(position_age(read(path)[0], log)) if kind == "state" and not shape["problems"] else None
         if position:
             report.append(f"  position: {position}")
+        if kind == "log" and not shape["problems"]:
+            report += [f"  open: {o}" for o in open_briefs(root)]
     return report, ok
 
 
@@ -1752,6 +1831,9 @@ def main(argv: list[str]) -> int:
     d_open = p_dec.add_parser("open", parents=[common])
     d_open.add_argument("question")
     d_open.add_argument("--gate", default="brief")
+    d_brief = p_dec.add_parser("brief", parents=[common])
+    d_brief.add_argument("ident")
+    d_brief.add_argument("--file", required=True)
     d_ans = p_dec.add_parser("answer", parents=[common])
     d_ans.add_argument("ident")
     d_ans.add_argument("--answer", required=True)
@@ -1826,6 +1908,8 @@ def main(argv: list[str]) -> int:
             print(f"D{next_decision(read(path)[0]) if path.exists() else 1}")
         elif args.command == "decision" and args.action == "open":
             print(decision_open(root, args.question, args.gate, args.date))
+        elif args.command == "decision" and args.action == "brief":
+            print(decision_brief(root, args.ident, Path(args.file)))
         elif args.command == "decision" and args.action == "note":
             print(decision_note(root, args.ident, args.actors, args.assumptions, args.date))
         elif args.command == "decision":
