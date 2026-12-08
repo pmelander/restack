@@ -3,6 +3,21 @@
 All notable changes to ReStack. Versions follow the skill set as a whole;
 individual skills carry their own `version:` in frontmatter.
 
+## [Unreleased]
+
+### Fixed
+
+- **An interrupted brief can be re-issued as it was asked** (ADR-037). The
+  rule said an unanswered brief is re-issued unchanged, but only its title
+  was ever saved. A brief is now saved before its call with
+  `journey.py decision brief D<n> --file <path>`, into
+  `docs/journey/briefs/D<n>.md`, linked from its log entry. A re-issue reads
+  it; a brief opened before this is rebuilt and says so. `journey.py check`
+  lists open decisions and whether their brief is saved, and
+  `/restack-journey where` re-issues an open brief after restating the
+  position, then stops on it. Found by an eval spike: `where` on an open
+  brief could only offer to answer, withdraw or wait.
+
 ## [2.22.0] — 2026-12-08
 
 ### Added

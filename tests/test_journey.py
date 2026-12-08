@@ -253,6 +253,75 @@ class Decisions(JourneyCase):
         (self.docs / "journey" / "decisions-log.md").unlink()
         self.assertEqual(self.j("decision", "open", "q")[1].strip(), "D1")
 
+    BRIEF = ("### D3 — Shard the event store by depot?\n\n"
+             "- **Aspiration:** couriers drop a parcel at any bank, offline included\n\n"
+             "**Recommendation:** B, one store, because depots share couriers\n")
+
+    def brief_file(self, text: str = BRIEF, name: str = "brief.md") -> Path:
+        path = self.tmp / name
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def test_brief_is_saved_and_linked_from_its_entry(self):
+        self.j("decision", "open", "Shard the event store by depot?", "--gate", "approach")
+        code, out = self.j("decision", "brief", "D3", "--file", str(self.brief_file()))
+        self.assertEqual(code, 0, out)
+        self.assertEqual((self.docs / "journey" / "briefs" / "D3.md").read_text(encoding="utf-8"), self.BRIEF)
+        entry = self.text("decisions-log.md").split("## D3 ·")[1]
+        self.assertIn("- **Gate:** approach\n- **Brief:** briefs/D3.md\n- **Answer:** (open)", entry)
+
+    def test_saving_the_same_brief_again_changes_nothing(self):
+        self.j("decision", "open", "q")
+        self.j("decision", "brief", "D3", "--file", str(self.brief_file()))
+        log = self.text("decisions-log.md")
+        code, out = self.j("decision", "brief", "D3", "--file", str(self.brief_file(self.BRIEF + "\n\n")))
+        self.assertEqual(code, 0, out)
+        self.assertIn("already saved, unchanged", out)
+        self.assertEqual(self.text("decisions-log.md"), log)
+
+    def test_a_different_brief_under_the_same_number_is_refused(self):
+        self.j("decision", "open", "q")
+        self.j("decision", "brief", "D3", "--file", str(self.brief_file()))
+        code, out = self.j("decision", "brief", "D3", "--file",
+                           str(self.brief_file(self.BRIEF.replace("B, one store", "A, a store per depot"))))
+        self.assertEqual(code, 1)
+        self.assertIn("re-issued unchanged", out)
+        self.assertIn("B, one store", (self.docs / "journey" / "briefs" / "D3.md").read_text(encoding="utf-8"))
+
+    def test_a_brief_naming_another_number_is_refused(self):
+        self.j("decision", "open", "q")
+        code, out = self.j("decision", "brief", "D3", "--file",
+                           str(self.brief_file(self.BRIEF.replace("### D3", "### D31"))))
+        self.assertEqual(code, 1)
+        self.assertIn("no heading naming D3", out)
+        self.assertFalse((self.docs / "journey" / "briefs").exists())
+
+    def test_a_brief_is_not_saved_after_its_answer(self):
+        code, out = self.j("decision", "brief", "D2", "--file",
+                           str(self.brief_file(self.BRIEF.replace("D3", "D2"))))
+        self.assertEqual(code, 1)
+        self.assertIn("is answered", out)
+
+    def test_check_lists_open_decisions_and_whether_their_brief_is_saved(self):
+        self.j("decision", "open", "first")
+        self.j("decision", "brief", "D3", "--file", str(self.brief_file()))
+        self.j("decision", "open", "second")
+        code, out = self.j("check")
+        self.assertEqual(code, 0, out)
+        self.assertIn("open: D3: brief saved (journey/briefs/D3.md); re-issue it unchanged", out)
+        self.assertIn("open: D4: no brief saved; rebuild it and say it is rebuilt", out)
+
+    def test_answering_keeps_the_brief_as_the_record(self):
+        self.j("decision", "open", "q")
+        self.j("decision", "brief", "D3", "--file", str(self.brief_file()))
+        code, out = self.j("decision", "answer", "D3", "--answer", "B: one store", "--rationale", "shared couriers",
+                           "--actors", "no", "--assumptions", "none")
+        self.assertEqual(code, 0, out)
+        entry = self.text("decisions-log.md").split("## D3 ·")[1]
+        self.assertIn("- **Brief:** briefs/D3.md", entry)
+        self.assertIn("- **Answer:** B: one store", entry)
+        self.assertNotIn("open:", self.j("check")[1])
+
 
 class History(JourneyCase):
 

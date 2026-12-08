@@ -88,7 +88,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ├── requirements.txt                    # Python dependencies (openpyxl)
 └── docs/
     ├── journey/                        # Journey state for an engagement
-    ├── adr/                            # ADR-001 .. ADR-036
+    ├── adr/                            # ADR-001 .. ADR-037
     └── ...                             # Generated documentation location
 ```
 
@@ -323,7 +323,9 @@ status rather than taking one, for the same reason
 likewise repeats the status
 ([ADR-027](docs/adr/ADR-027-asks-triaged-with-the-architect-first.md)).
 `decision answer --assumptions` records which rows a decision settles and
-changes no status; `register` and `assume touching` only list candidates
+changes no status; `decision brief` saves a brief as issued, for a re-issue,
+and refuses an answered entry or a changed text
+([ADR-037](docs/adr/ADR-037-an-open-brief-is-saved-when-issued.md)); `register` and `assume touching` only list candidates
 ([ADR-031](docs/adr/ADR-031-assumptions-drained-where-the-work-settles-them.md)).
 `check` and `history add` say when Current Position is stale (its next move
 ran, or a decision was answered after it) and never rewrite it: only

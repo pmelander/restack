@@ -13,7 +13,7 @@ Before doing anything else, read whichever of these exist:
 |---|---|
 | `docs/journey/journey-state.md` | terrain, aspiration, current phase, artifacts, gaps |
 | `docs/journey/stressor-iteration-history.md` | per-iteration impact matrices and residuals |
-| `docs/journey/decisions-log.md` | every gate passed, with rationale |
+| `docs/journey/decisions-log.md` | every gate passed, with rationale; `briefs/D<n>.md` beside it holds each brief as issued |
 | `docs/journey/assumptions-register.md` | unverified beliefs and their validation status |
 
 If `journey-state.md` is absent and the work is clearly mid-journey, say so and

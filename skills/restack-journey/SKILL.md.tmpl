@@ -1,6 +1,6 @@
 ---
 name: restack-journey
-version: 2.9.0
+version: 2.9.1
 preamble-tier: 3
 model: opus
 description: |
@@ -195,6 +195,13 @@ brief is open. `where` is often asked in the middle of one.
    later reads count from. End `DONE`, with the position's date as the
    evidence. Skip steps 2 to 6. Any doubt on one of the four: run the full
    assessment (ADR-033).
+
+   **An open decision is re-issued either way.** `journey.py check` lists
+   each `open:` decision and whether its brief was saved. A brief still open
+   is a question the architect has not answered, not part of the position:
+   after the restatement (or after the full assessment), say `D<n>` is
+   unanswered and re-issue it as *Decision Briefs* says, saved or rebuilt.
+   Then **STOP** on it instead of ending `DONE` (ADR-037).
 2. Inventory what actually exists on disk, not what the state file claims
    exists. Divergence between the two is itself a finding. If
    `Implementation status:` or `Design boundary:` is missing, ask for it now
