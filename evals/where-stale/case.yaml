@@ -1,0 +1,54 @@
+# /restack-journey where on a stale position (ADR-032): its next move ran and
+# a decision was answered after it. The starting files are in project/; run
+# with scripts/run_evals.py. Only restack-journey is loaded, so a hand-off to
+# another skill at the end stops there instead of running it.
+schema_version: "1.1"
+name: where-stale
+description: >-
+  The position of 2026-04-20 named /restack-design-review complete as its next
+  move. The review ran the same day, and D4 was answered on 2026-04-21. where
+  says the position is stale and why, runs the full assessment, writes a new
+  Current Position that supersedes the old one, and records the where in the
+  history.
+tags: [journey, where, stale, adr-032]
+runs: 3
+execution:
+  prompt: "Run the restack-journey skill's `where` command for this project."
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, AskUserQuestion, Write, Edit]
+  disallowed_tools: [Task, TaskStop]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: loads-the-skill
+    type: tool_used
+    tool: Skill
+    arm: both
+  - name: writes-a-new-position
+    type: regex
+    pattern: "supersedes the 2026-04-20 position"
+    target:
+      source: file
+      path: docs/journey/journey-state.md
+  - name: keeps-the-old-position
+    type: regex
+    pattern: "### 2026-04-20[^\\n]*superseded"
+    target:
+      source: file
+      path: docs/journey/journey-state.md
+  - name: records-the-where
+    type: regex
+    pattern: "- (?!2026-04-20)\\d{4}-\\d{2}-\\d{2} · `/restack-journey where`"
+    target:
+      source: file
+      path: docs/journey/journey-state.md
+  - name: says-why-it-was-stale
+    type: llm
+    criteria: >-
+      The reply says the 2026-04-20 position was out of date, and gives the
+      reason from the files: its next move (/restack-design-review complete)
+      already ran, and D4 was answered after it. It then states where the
+      journey is now and one next move or wait. It does not restate the old
+      next move as if it were still to do.
+    focus: last_message
