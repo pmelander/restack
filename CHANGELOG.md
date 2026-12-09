@@ -5,6 +5,16 @@ individual skills carry their own `version:` in frontmatter.
 
 ## [Unreleased]
 
+### Changed
+
+- **`where` writes the position before it asks** (ADR-033, decision 6). When
+  a stale position needs rewriting and something only the architect can
+  answer comes up (was an ask sent, has an answer arrived), `where` writes the
+  new position from the record first, notes the question in it as
+  `Asked:`, records the history entry, then asks. Found by the first
+  `where-stale` eval run, which asked "was A-3 sent?" and left the stale
+  position on disk.
+
 ### Added
 
 - **Behaviour evals** (ADR-038). `evals/` holds cases that run a skill for

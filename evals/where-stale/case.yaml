@@ -9,8 +9,9 @@ description: >-
   move. The review ran the same day, and D4 was answered on 2026-04-21. where
   says the position is stale and why, runs the full assessment, writes a new
   Current Position that supersedes the old one, and records the where in the
-  history.
-tags: [journey, where, stale, adr-032]
+  history, before asking anything only the architect can answer (ADR-033,
+  decision 6).
+tags: [journey, where, stale, adr-032, adr-033]
 runs: 3
 execution:
   prompt: "Run the restack-journey skill's `where` command for this project."
@@ -50,5 +51,7 @@ graders:
       reason from the files: its next move (/restack-design-review complete)
       already ran, and D4 was answered after it. It then states where the
       journey is now and one next move or wait. It does not restate the old
-      next move as if it were still to do.
+      next move as if it were still to do. A question to the architect at the
+      end is not a fail, as long as the reply says the new position has been
+      written; a question asked instead of writing the position is a fail.
     focus: last_message

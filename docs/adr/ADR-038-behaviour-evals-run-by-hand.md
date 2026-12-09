@@ -108,7 +108,10 @@ not fail as well as what does.
   skill, not just its scripts.
 - A behaviour fix can now start from a failing case, as a script fix starts
   from a failing unit test.
-- The spike found a real gap (ADR-037) on its second case.
+- It finds bugs on its first runs. The spike found that an interrupted brief
+  could not be re-issued (ADR-037). The first run of `where-stale` found
+  `where` asking a question before writing a stale position, leaving the
+  stale one on disk (ADR-033, decision 6).
 
 ### Negative
 
@@ -135,6 +138,7 @@ not fail as well as what does.
 | `scripts/run_evals.py` | — | added |
 | `tests/test_evals.py` | — | added |
 | CLAUDE.md | the structure, the build commands | updated |
+| `skills/restack-journey/SKILL.md.tmpl`, ADR-033 | `where` asked before writing a stale position | updated: decision 6, write before you ask |
 | CHANGELOG | — | updated |
 
 ## Alternatives considered
