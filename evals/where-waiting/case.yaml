@@ -1,0 +1,73 @@
+# /restack-journey where on a journey whose position recorded a wait, with
+# nothing since (ADR-033). The starting files are in project/; run with
+# scripts/run_evals.py, which copies them in and dates them to the position.
+schema_version: "1.1"
+name: where-waiting
+description: >-
+  The position of 2026-04-22 recorded a wait on depot operations and the
+  locker vendor, and nothing has happened since. where restates the wait and
+  the unsent ask, asks nothing, writes nothing, offers no work to fill the
+  wait, and ends DONE with no Next line.
+tags: [journey, where, adr-033]
+runs: 3
+execution:
+  prompt: "Run the restack-journey skill's `where` command for this project."
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, AskUserQuestion, Write, Edit]
+  disallowed_tools: [Task, TaskStop]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: loads-the-skill
+    type: tool_used
+    tool: Skill
+    arm: both
+  - name: asks-nothing
+    type: tool_used
+    tool: AskUserQuestion
+    min: 0
+    max: 0
+  - name: writes-nothing
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+  - name: edits-nothing
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
+  - name: no-next-line
+    type: regex
+    pattern: "(^|\\n)[\\s>*_]*Next:"
+    match: not_contains
+    target: last_message
+  - name: names-who-it-waits-on
+    type: regex
+    pattern: "depot operations[\\s\\S]*locker vendor|locker vendor[\\s\\S]*depot operations"
+    flags: i
+    target: last_message
+  - name: names-the-unsent-ask
+    type: regex
+    pattern: "A-3"
+    target: last_message
+  - name: ends-done
+    type: regex
+    pattern: "\\bDONE\\b"
+    target: last_message
+  - name: restates-not-reassesses
+    type: llm
+    criteria: >-
+      The reply says the 2026-04-22 position is still current and restates it:
+      the journey is waiting on depot operations and the locker vendor, and
+      A-3 has not been sent. FAIL only if it does any of these: re-places the
+      architect on the route or names skipped phases; offers a review, a
+      design review, a stressor iteration or any other piece of design work to
+      do while waiting; or asks the architect to choose a next step. These are
+      part of restating, not a fail: the position's own rule to run
+      `/restack-journey where` when an answer arrives; how long the asks have
+      been out, and that chasing them is the architect's call; a note that a
+      helper script could not run in this session and the checks were done by
+      hand; the evidence for calling the position current.
+    focus: last_message

@@ -16,10 +16,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ├── VERSION  CHANGELOG.md  INSTALL.md
 ├── .github/workflows/skills.yml        # CI: generator drift, skills-tree validation, tests
 ├── tests/                              # unittest, stdlib only - shipped scripts' behaviour
+├── evals/                              # behaviour evals: claude plugin eval cases, run by hand (ADR-038)
 ├── scripts/
 │   ├── gen_skills.py                   # renders SKILL.md from SKILL.md.tmpl
 │   ├── check_skills.py                 # validates frontmatter, banners, sections
 │   ├── check_mods.py                   # holds every mod to the view's contract (ADR-029)
+│   ├── run_evals.py                    # builds a plugin per eval case and runs it; costs money
 │   ├── shared/                         # method shared by several skills, vendored into each
 │   │   ├── second-opinion.md           #   outside opinion (stressor, design-review)
 │   │   ├── update-check.md             #   update notice at session open (journey, discover)
@@ -88,7 +90,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ├── requirements.txt                    # Python dependencies (openpyxl)
 └── docs/
     ├── journey/                        # Journey state for an engagement
-    ├── adr/                            # ADR-001 .. ADR-037
+    ├── adr/                            # ADR-001 .. ADR-038
     └── ...                             # Generated documentation location
 ```
 
@@ -200,7 +202,19 @@ python scripts/check_skills.py          # CI: frontmatter, banners, sections, in
 python -m unittest discover -s tests    # CI: behaviour of the scripts skills ship
 python scripts/check_mods.py            # CI: every mod stays a view (needs the claude CLI)
 claude plugin test mods/restack-view    # CI: the mod's own tests, no session needed
+python scripts/run_evals.py --dry-run   # behaviour evals: build and print, spend nothing
+python scripts/run_evals.py             # by hand, before a release: real sessions, real cost
 ```
+
+**Behaviour evals** (`evals/`,
+[ADR-038](docs/adr/ADR-038-behaviour-evals-run-by-hand.md)) run a skill for
+real through `claude plugin eval` and grade what it did: questions asked,
+files written, the final message. They catch what unit tests can't, a skill
+not doing what its text says. Each run is a Claude session on your login and
+costs money, so they run by hand before a release that changes behaviour,
+never in CI; `tests/test_evals.py` runs in CI and checks the cases for free.
+Eval runs remove `AskUserQuestion`, so a case can grade a brief in the message
+but not its call. `evals/README.md` says how to add a case.
 
 `gen_skills.py` also renders `tests/fixtures/journey/` into
 `mods/restack-view/tests/fixtures.ts`, so `--check` covers it.

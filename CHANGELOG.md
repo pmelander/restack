@@ -3,6 +3,31 @@
 All notable changes to ReStack. Versions follow the skill set as a whole;
 individual skills carry their own `version:` in frontmatter.
 
+## [Unreleased]
+
+### Changed
+
+- **`where` writes the position before it asks** (ADR-033, decision 6). When
+  a stale position needs rewriting and something only the architect can
+  answer comes up (was an ask sent, has an answer arrived), `where` writes the
+  new position from the record first, notes the question in it as
+  `Asked:`, records the history entry, then asks. Found by the first
+  `where-stale` eval run, which asked "was A-3 sent?" and left the stale
+  position on disk.
+
+### Added
+
+- **Behaviour evals** (ADR-038). `evals/` holds cases that run a skill for
+  real through `claude plugin eval` and grade what it did: `where-waiting`
+  (a recorded wait is restated, nothing asked, written or offered),
+  `where-open-brief` (an open brief comes back from its saved text) and
+  `where-stale` (a stale position is called stale and rewritten).
+  `scripts/run_evals.py` builds a plugin per case with only the skills it
+  names, lays the case's journey down dated to its position, keeps reports
+  local and caps the spend. Each run costs money on your login, so the evals
+  run by hand before a release, not in CI; `tests/test_evals.py` checks the
+  cases in CI for free. Adapted from `pstack`'s `no-prose`.
+
 ## [2.22.1] — 2026-12-09
 
 ### Fixed

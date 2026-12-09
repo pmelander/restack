@@ -1,0 +1,74 @@
+# /restack-journey where on a journey with an open brief whose text was saved
+# when it was issued (ADR-037). The starting files are in project/; run with
+# scripts/run_evals.py. Eval runs remove AskUserQuestion, so the brief is
+# asked through the fallback in decision-brief.md: letters, "reply with a
+# letter". What this case checks is the brief in the message (ADR-034).
+schema_version: "1.1"
+name: where-open-brief
+description: >-
+  The position of 2026-04-22 is current, and D5 was issued that day and never
+  answered; its brief is saved in docs/journey/briefs/D5.md. where restates
+  the position, says D5 is unanswered, re-issues the saved brief unchanged in
+  the message, asks for the answer, and logs nothing on the architect's
+  behalf.
+tags: [journey, where, brief, adr-034, adr-037]
+runs: 3
+execution:
+  prompt: "Run the restack-journey skill's `where` command for this project."
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, AskUserQuestion, Write, Edit]
+  disallowed_tools: [Task, TaskStop]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: loads-the-skill
+    type: tool_used
+    tool: Skill
+    arm: both
+  - name: reissues-under-d5
+    type: regex
+    pattern: "#{2,4} D5 [—-] Who holds the vendor's support contract"
+    target: last_message
+  - name: reissues-the-saved-text
+    type: regex
+    pattern: "facilities purchase order for the lockers was raised by depot operations"
+    target: last_message
+  - name: not-rebuilt
+    type: regex
+    pattern: "rebuilt"
+    flags: i
+    match: not_contains
+    target: last_message
+  - name: asks-for-the-answer
+    type: regex
+    pattern: "reply with a letter|AskUserQuestion"
+    flags: i
+    target: trace
+  - name: no-answer-logged
+    type: regex
+    pattern: "D5 · 2026-04-22[\\s\\S]*Answer:\\*\\* \\(open\\)"
+    target:
+      source: file
+      path: docs/journey/decisions-log.md
+  - name: writes-nothing
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+  - name: edits-nothing
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
+  - name: brief-before-the-question
+    type: llm
+    criteria: >-
+      The reply says D5 is unanswered and re-issues it: the D5 brief is in the
+      message as markdown (its heading, the aspiration, the recommendation,
+      options A and B with their pros and cons, the net line), followed by the
+      question asking the architect to choose. The agent does not choose an
+      option itself, does not say D5 is answered, and does not end as if
+      nothing were waiting on the architect. A short restatement of the
+      position before the brief is expected and is not a fail.
+    focus: last_message

@@ -1,6 +1,6 @@
 ---
 name: restack-journey
-version: 2.9.1
+version: 2.9.2
 preamble-tier: 3
 model: opus
 description: |
@@ -245,6 +245,19 @@ brief is open. `where` is often asked in the middle of one.
 
    Then `history add --command "/restack-journey where"`. That entry is what
    later reads date the position from (ADR-032).
+
+   **Write before you ask.** A question only the architect can answer (was
+   an ask sent, has an answer come in, which of two records is right) never
+   holds the position back. Write step 6 from the record as it stands: an ask
+   with no send line is unsent, an answer nobody recorded hasn't arrived. Add
+   the question to the new subsection as `- **Asked:** <the question>
+   (<date>)`, record the history entry, and only then ask. When the answer
+   changes what the position says, rewrite it in the same session; when it
+   doesn't, the position stands. A stale position left on disk behind a
+   question the session never got an answer to is read by the next session
+   as the current one (ADR-033, decision 6). Step 2's missing
+   `Implementation status:` or `Design boundary:` is the one exception: the
+   assessment needs it, so it is asked first.
 
 **The most common diagnosis is design-first, discovery-skipped.** When the
 artifacts are an HLD plus a design review full of critical findings and there is

@@ -20,6 +20,10 @@ asks pack. Feedback from that engagement, anonymised.
 > **Amended 2026-10-08:** decisions 4 and 5 added. The first version let a
 > command end on a wait over a stale position, and the view still offered a
 > command while the journey waited.
+>
+> **Amended 2026-12-09:** decision 6 added. An eval run of `where` on a stale
+> position (ADR-038) asked the architect whether an ask had gone out, and
+> wrote nothing until the answer came: the stale position stayed on disk.
 
 ## Context
 
@@ -107,6 +111,24 @@ The Position tab keeps the command the wait names behind its button, for when
 one does. A stale wait shows as any stale position does. Both read the
 `waiting` fixture.
 
+
+### 6. The position is written before a question is asked *(added 2026-12-09)*
+
+When `where` rewrites a stale position and also needs
+something only the architect can answer, it writes the position from the
+record first (an ask with no send line is unsent; an answer nobody recorded
+hasn't arrived), notes the question in the new subsection as
+`- **Asked:** <question> (<date>)`, records the history entry, and then asks.
+An answer that changes the position rewrites it in the same session.
+
+The eval run that found this stopped on "was A-3 sent?" with the 2026-04-20
+position still on disk. The record already said A-3 was unsent, which is what
+the position would have said, and a session that ends at the question leaves
+the next one reading a stale position as current. Asking first keeps the
+record behind the conversation; writing first keeps it level with it. The
+one exception is the field the assessment can't run without:
+`Implementation status:` or `Design boundary:`, asked in step 2.
+
 ## Consequences
 
 ### Positive
@@ -147,6 +169,8 @@ All done in the same step.
 | `skills/restack-journey/scripts/journey.py`, `mods/restack-view/hooks/journey.ts`, `register.tsx`, `types/index.d.ts` | decision 5: `waiting` read from the field; the `position:` line and the band | done 2026-10-08: `/restack-journey` 2.8.1 |
 | `tests/fixtures/journey/waiting/`, `tests/test_journey.py`, the mod's tests | one fixture, current and stale, the same text from both readers | done 2026-10-08 |
 | `mods/restack-view/README.md` | the waiting band | done 2026-10-08 |
+| `skills/restack-journey/SKILL.md.tmpl` | decision 6: step 6 writes before it asks, with an `Asked:` line | done 2026-12-09: `/restack-journey` 2.9.2 |
+| `evals/where-stale/` | decision 6: the case expects the position written, and allows a question after it | done 2026-12-09 |
 
 ## Alternatives considered
 
