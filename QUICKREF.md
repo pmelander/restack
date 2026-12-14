@@ -87,6 +87,7 @@ canonical shape:
 ```bash
 journey.py decision open "<question>"     # a brief takes its number when issued
 journey.py decision brief D7 --file <f>   # save it as issued, for a re-issue (briefs/D7.md)
+journey.py state field "<Label>" --value "..."   # one line of current state; the old kept under Earlier values
 journey.py decision answer D7 --answer "..." --rationale "..." --actors no --assumptions none
 journey.py assume add "<belief>" --source S --validates V --depends D
 journey.py assume status A-12 "Partly resolved" --why "..."   # --why from the record

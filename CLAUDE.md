@@ -90,7 +90,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ├── requirements.txt                    # Python dependencies (openpyxl)
 └── docs/
     ├── journey/                        # Journey state for an engagement
-    ├── adr/                            # ADR-001 .. ADR-038
+    ├── adr/                            # ADR-001 .. ADR-039
     └── ...                             # Generated documentation location
 ```
 
@@ -339,7 +339,10 @@ likewise repeats the status
 `decision answer --assumptions` records which rows a decision settles and
 changes no status; `decision brief` saves a brief as issued, for a re-issue,
 and refuses an answered entry or a changed text
-([ADR-037](docs/adr/ADR-037-an-open-brief-is-saved-when-issued.md)); `register` and `assume touching` only list candidates
+([ADR-037](docs/adr/ADR-037-an-open-brief-is-saved-when-issued.md));
+`state field` replaces a header field with one line of current state and
+keeps the old text word for word under `## Earlier values`
+([ADR-039](docs/adr/ADR-039-header-fields-hold-current-state.md)); `register` and `assume touching` only list candidates
 ([ADR-031](docs/adr/ADR-031-assumptions-drained-where-the-work-settles-them.md)).
 `check` and `history add` say when Current Position is stale (its next move
 ran, or a decision was answered after it) and never rewrite it: only

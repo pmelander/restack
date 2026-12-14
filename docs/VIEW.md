@@ -150,10 +150,22 @@ JOURNEY
   Current Phase    Stressor Analysis
   ...
 
+IMPLEMENTATION
+
+  Slice one        merged; dormant in production
+  ...
+
 WHERE WE ARE
 
   ...the newest Current Position subsection, as journey-state.md writes it
 ```
+
+**The header fields** are one line each. A field that has grown into its own
+history, with `(amended <date> ...)` notes or past 300 characters, is folded
+to its first sentence and says how much it left out: the file is untouched,
+and `/restack-journey where` rewrites the field (ADR-039). **Implementation**
+lists the journey's `## Implementation` section, one line per piece of the
+build, when there is one.
 
 **The rhythm** is the journey history as a strip: one cell a day from the
 first entry to today, or one a week when the days do not fit. Each cell has

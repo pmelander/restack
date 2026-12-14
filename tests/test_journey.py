@@ -64,7 +64,7 @@ class ModFixtureCase(unittest.TestCase):
     """
 
     def test_mod_fixtures_are_canonical(self):
-        for name in ("band", "lived", "stale", "waiting"):
+        for name in ("band", "lived", "stale", "waiting", "overgrown", "built"):
             with self.subTest(fixture=name):
                 code, out = run("check", "--docs", str(FIXTURES / name), "--date", DATE)
                 self.assertEqual(code, 0, out)
@@ -321,6 +321,76 @@ class Decisions(JourneyCase):
         self.assertIn("- **Brief:** briefs/D3.md", entry)
         self.assertIn("- **Answer:** B: one store", entry)
         self.assertNotIn("open:", self.j("check")[1])
+
+
+class HeaderFields(JourneyCase):
+    """A header field is one line of current state (ADR-039). `overgrown` has
+    an Implementation status that grew three amendments; `built` is the same
+    journey after `state field` and a hand-written Implementation section."""
+    fixture = "overgrown"
+    ONE_LINE = "Code phase: slices one and two merged and dormant in production; slice three in test."
+
+    def state(self) -> str:
+        return self.text("journey-state.md")
+
+    def test_check_notes_an_overgrown_field(self):
+        code, out = self.j("check")
+        self.assertEqual(code, 0, out)
+        self.assertIn("`**Implementation status:**` runs to 589 characters with 3 amendment(s)", out)
+        self.assertIn("rewrites it with `state field`", out)
+
+    def test_check_is_quiet_on_one_line_fields(self):
+        code, out = run("check", "--docs", str(FIXTURES / "built"), "--date", DATE)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("runs to", out)
+
+    def test_rewrite_keeps_the_old_value_word_for_word(self):
+        old = re.search(r"^\*\*Implementation status:\*\* (.*)$", self.state(), re.M).group(1)
+        code, out = self.j("state", "field", "Implementation status", "--value", self.ONE_LINE)
+        self.assertEqual(code, 0, out)
+        state = self.state()
+        self.assertIn(f"**Implementation status:** {self.ONE_LINE}\n", state)
+        self.assertIn(f"- 2026-04-20 · **Implementation status:** {old}\n", state)
+        self.assertLess(state.index("## Earlier values"), state.index("## Journey History"))
+        self.assertGreater(state.index("## Earlier values"), state.index("## Current Position"))
+        code, out = self.j("check")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("runs to", out)
+
+    def test_a_second_rewrite_adds_to_earlier_values_in_order(self):
+        self.j("state", "field", "Implementation status", "--value", self.ONE_LINE)
+        self.j("state", "field", "Implementation status", "--value", "Code phase: slice three merged.")
+        state = self.state()
+        self.assertEqual(state.count("## Earlier values"), 1)
+        earlier = state.split("## Earlier values")[1].split("## Journey History")[0]
+        self.assertLess(earlier.index("(amended 2026-06-02"), earlier.index(self.ONE_LINE))
+        self.assertIn("**Implementation status:** Code phase: slice three merged.\n", state)
+
+    def test_the_same_value_changes_nothing(self):
+        self.j("state", "field", "Implementation status", "--value", self.ONE_LINE)
+        before = self.state()
+        code, out = self.j("state", "field", "implementation status", "--value", self.ONE_LINE)
+        self.assertEqual(code, 0, out)
+        self.assertIn("unchanged", out)
+        self.assertEqual(self.state(), before)
+
+    def test_a_value_that_is_its_own_history_is_refused(self):
+        before = self.state()
+        code, out = self.j("state", "field", "Implementation status", "--value",
+                           "Slice three in test (amended 2026-07-14, `where`: slice three added)")
+        self.assertEqual(code, 2)
+        self.assertIn("(amended", out)
+        code, out = self.j("state", "field", "Implementation status", "--value", "x" * 301)
+        self.assertEqual(code, 2)
+        self.assertIn("## Implementation", out)
+        self.assertEqual(self.state(), before)
+
+    def test_a_missing_field_is_added_to_the_header(self):
+        code, out = self.j("state", "field", "Deployment status", "--value", "dev only")
+        self.assertEqual(code, 0, out)
+        header = self.state().split("\n---\n")[0]
+        self.assertIn("**Deployment status:** dev only", header)
+        self.assertNotIn("## Earlier values", self.state())
 
 
 class History(JourneyCase):

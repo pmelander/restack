@@ -10,6 +10,7 @@ import {
   bandText,
   bucketOf,
   daysSince,
+  foldField,
   budget,
   positionAge,
   positionNote,
@@ -262,6 +263,34 @@ test('the header fields are a two-column list, the history line excluded', () =>
   const journey = sectionsOf(readDetail(filesOf('band'))!, 'position').find(s => s.key === 'journey')!
   expect(journey.fields).toContainEqual(['Terrain Type', 'Brownfield'])
   expect(journey.fields!.map(([label]) => label)).not.toContain('Previous phase line')
+})
+
+test('a field grown into its own history is folded to its first sentence (ADR-039)', () => {
+  const journey = sectionsOf(readDetail(filesOf('overgrown'))!, 'position').find(s => s.key === 'journey')!
+  const status = journey.fields!.find(([label]) => label === 'Implementation status')![1]
+  expect(status).toBe('Code phase since 2026-05-04 (D6). *(folded: 3 amendments; `/restack-journey where` rewrites this field)*')
+  expect(journey.fields).toContainEqual(['Terrain Type', 'Greenfield'])
+})
+
+test('a field is folded on length alone, and a short one is left as written', () => {
+  expect(foldField('Design-only — nothing implemented')).toBe('Design-only — nothing implemented')
+  const long = `Slice one merged and dormant in production ${'with more detail '.repeat(20)}`.trim()
+  expect(foldField(long)).toMatch(/^Slice one merged and dormant in production with more detail .* …/)
+  expect(foldField(long)).toContain(`(folded: ${long.length} characters;`)
+  expect(foldField(long).split('(folded')[0]!.length).toBeLessThanOrEqual(166)
+})
+
+test('the Implementation section is its own list, after the header fields', () => {
+  const sections = sectionsOf(readDetail(filesOf('built'))!, 'position')
+  expect(sections.map(s => s.key)).toEqual(['journey', 'implementation', 'where'])
+  expect(sections[1]!.fields).toEqual([
+    ['Slice one, the reservation API', 'merged (PR 4101); dormant in production behind the depot gateway'],
+    ['Slice two, offline unlock codes', 'merged (PR 4122, 4130); dormant in production'],
+    ['Slice three, the reservation-list cache', 'in test; the replay job built, not yet reviewed'],
+  ])
+  const status = sections[0]!.fields!.find(([label]) => label === 'Implementation status')![1]
+  expect(status).not.toContain('folded')
+  expect(sectionsOf(readDetail(filesOf('overgrown'))!, 'position').map(s => s.key)).toEqual(['journey', 'where'])
 })
 
 test('each tab is headed sections of items, and says when there is nothing', () => {

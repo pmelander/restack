@@ -29,6 +29,13 @@ to the team that owns the answer (`assume add ... --ask "<recipient>"`, see
 *Journey Files*). Do not investigate there. If either field is missing, ask
 before probing (a one-line confirm is enough) and write the answer in.
 
+**A header field is one line of what is true now** (ADR-039). When it changes,
+replace it with `journey.py state field "<Label>" --value "..."`, which keeps
+the old text word for word under `## Earlier values`. Never append an
+`(amended <date> ...)` note to a field: the history entry already says what
+changed and when. Detail that won't fit one line goes in a section: per-slice
+build state in `## Implementation`, one item per piece.
+
 ### Write last
 
 Update state **at the end of every command**, not only `/restack-journey` commands.

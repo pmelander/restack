@@ -14,6 +14,16 @@
 
 ---
 
+## Implementation
+
+[Only once something is built. One line per piece of the build, current state
+only: what changed and when is in the Journey History. The header's
+`Implementation status` stays one line that sums this up.]
+
+- **[Slice or component]:** [current state: merged, in test, dormant in production behind a guard] ([PRs, story])
+
+---
+
 ## Current Position
 
 **Where we are:** [Current skill/phase being executed]

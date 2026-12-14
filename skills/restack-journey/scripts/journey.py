@@ -25,6 +25,7 @@ and keeping a register row and its status lines in step.
     journey.py decision answer D7 --answer "..." --rationale "..." --actors no --assumptions none
     journey.py decision note D7 [--actors no] [--assumptions none]   an answered decision that never said
     journey.py history add --command "/restack-x y" --outcome "..." [--decision D7]   notes a stale position
+    journey.py state field "Implementation status" --value "..."   one line of current state; the old kept
     journey.py migrate [register|log|state|all] [--write]
 
 Every command takes --docs (default: docs) and --date (default: today).
@@ -1232,7 +1233,85 @@ def state_shape(lines: list[str]) -> dict:
     for field in ("Implementation status", "Design boundary"):
         if not re.search(rf"\*\*{field}:\*\*", text):
             notes.append(f"no `**{field}:**` field (the contract asks for it before any probe)")
+    for label, value, _ in header_fields(lines):
+        amendments = len(AMENDMENT.findall(value))
+        if amendments or len(value) > FIELD_LIMIT:
+            notes.append(f"`**{label}:**` runs to {len(value):,} characters"
+                         + (f" with {amendments} amendment(s)" if amendments else "")
+                         + ": a header field is one line of current state. `/restack-journey where` "
+                         "rewrites it with `state field`, the old text kept under Earlier values (ADR-039)")
     return {"problems": problems, "notes": notes}
+
+
+# A header field holds current state in one line (ADR-039). One that carries
+# `(amended <date>` notes, or runs past the limit, has become its own history.
+AMENDMENT = re.compile(r"\(amended \d{4}-\d{2}-\d{2}", re.IGNORECASE)
+FIELD_LIMIT = 300
+HEADER_FIELD = re.compile(r"^\*\*([^*:]+?):\*\*\s*(.*?)\s*$")
+
+
+def header_fields(lines: list[str]) -> list[tuple[str, str, int]]:
+    """(label, value, line index) for each `**Label:** value` above the first `##`."""
+    out = []
+    for i, line in enumerate(lines):
+        if line.startswith("## "):
+            break
+        m = HEADER_FIELD.match(line)
+        if m:
+            out.append((m.group(1).strip(), m.group(2), i))
+    return out
+
+
+def state_field(root: Path, label: str, value: str, date: str) -> str:
+    """Set a header field to one line of current state; keep what it said before.
+
+    The old value moves word for word into `## Earlier values`, just above the
+    history, as `- <date> · **<Label>:** <old value>`. Nothing is lost, and the
+    header says only what is true now (ADR-039)."""
+    path = root / STATE
+    if not path.exists():
+        raise Refused(f"{STATE} does not exist")
+    label = " ".join(label.split()).rstrip(":")
+    value = " ".join(value.split())
+    if not label or not value:
+        raise UsageError("give the field's label and its new value")
+    if AMENDMENT.search(value):
+        raise UsageError("the new value carries an `(amended ...)` note: write what is true now; "
+                         "the history keeps what changed")
+    if len(value) > FIELD_LIMIT:
+        raise UsageError(f"the new value runs to {len(value)} characters (limit {FIELD_LIMIT}): "
+                         f"one line of current state here, the detail under `## Implementation`")
+    lines, newline = read(path)
+    shape = state_shape(lines)
+    if shape["problems"]:
+        raise Refused(f"{STATE} is not canonical: " + "; ".join(shape["problems"][:3]))
+    fields = {l.lower(): (l, v, i) for l, v, i in header_fields(lines)}
+    current = fields.get(label.lower())
+    if current is not None and current[1] == value:
+        return f"**{current[0]}:** unchanged"
+    if current is None:
+        at = max((i for _, _, i in fields.values()), default=0) + 1
+        lines.insert(at, f"**{label}:** {value}")
+        write(path, lines, newline)
+        return f"**{label}:** added"
+    name, old, i = current
+    lines[i] = f"**{name}:** {value}"
+    start, _ = history_span(lines)
+    earlier = next((j for j, l in enumerate(lines) if l.strip().lower() == "## earlier values"), None)
+    entry = f"- {date} · **{name}:** {old}"
+    if earlier is None:
+        block = ["## Earlier values", "",
+                 "What the header fields said before they were last rewritten, word for word.", "",
+                 entry, "", "---", ""]
+        lines[start:start] = block
+    else:
+        end = next((j for j in range(earlier + 1, len(lines)) if lines[j].startswith("## ")), start)
+        k = end
+        while k > earlier + 1 and (not lines[k - 1].strip() or lines[k - 1].strip() == "---"):
+            k -= 1
+        lines.insert(k, entry)
+    write(path, lines, newline)
+    return f"**{name}:** rewritten; the old value is under Earlier values"
 
 
 def slash_command(text: str) -> str:
@@ -1846,6 +1925,11 @@ def main(argv: list[str]) -> int:
     d_note.add_argument("--actors")
     d_note.add_argument("--assumptions")
 
+    p_state = sub.add_parser("state").add_subparsers(dest="action", required=True)
+    s_field = p_state.add_parser("field", parents=[common])
+    s_field.add_argument("label")
+    s_field.add_argument("--value", required=True)
+
     p_hist = sub.add_parser("history").add_subparsers(dest="action", required=True)
     h_add = p_hist.add_parser("add", parents=[common])
     h_add.add_argument("--command", dest="cmd", required=True)
@@ -1916,7 +2000,10 @@ def main(argv: list[str]) -> int:
             print(decision_answer(root, args.ident, args.answer, args.rationale, args.actors,
                                   args.supersedes, args.assumptions))
         else:
-            print(history_add(root, args.cmd, args.outcome, args.decision, args.date))
+            if args.command == "state":
+                print(state_field(root, args.label, args.value, args.date))
+            else:
+                print(history_add(root, args.cmd, args.outcome, args.decision, args.date))
     except UsageError as exc:
         print(f"journey: {exc}", file=sys.stderr)
         return 2
