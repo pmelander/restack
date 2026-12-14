@@ -1,6 +1,6 @@
 ---
 name: restack-journey
-version: 2.9.2
+version: 2.10.0
 preamble-tier: 3
 model: opus
 description: |
@@ -239,6 +239,13 @@ brief is open. `where` is often asked in the middle of one.
    - a new `### <date> (/restack-journey where)` subsection at the top of
      *Current Position*, superseding the one below it, with the next move;
    - `Last Updated` and the `Current Phase` line, to match it;
+   - every header field this assessment changed, and every one `check` notes
+     has grown into its own history (`(amended ...)` notes, or past 300
+     characters): rewrite it as one line of what is true now with
+     `state field "<Label>" --value "..."`, which keeps the old text under
+     `## Earlier values` (ADR-039). Detail that won't fit goes in a section:
+     what is built, piece by piece, in `## Implementation`, one current-state
+     line each;
    - any other section found older than the history (the Iteration Log,
      Known Gaps, Journey Health): rewrite it when this assessment covers it,
      otherwise name it in the position with the command that owns it.

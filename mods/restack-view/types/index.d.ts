@@ -73,8 +73,11 @@ export type Decision = {
 export type HistoryEntry = { date: string; command: string; family: string; isGate: boolean; isIterate: boolean }
 
 export type Detail = {
-  // The header fields as written, first line only, label then value.
+  // The header fields, first line only, label then value. A field grown into
+  // its own history is folded to its first sentence (ADR-039).
   header: Array<[string, string]>
+  // `## Implementation`: one item per piece of the build, label then state.
+  implementation: Array<[string, string]>
   // The newest Current Position subsection, as markdown.
   position: string
   asks: Ask[]

@@ -1,6 +1,6 @@
 ---
 name: restack-journey
-version: 2.9.2
+version: 2.10.0
 preamble-tier: 3
 model: opus
 description: |
@@ -449,6 +449,7 @@ path is no longer translated for a Windows Python.
 | something settles or changes an assumption | `assume status A-<n> "<status>" --why "..."` |
 | a row disagrees with a status line already recorded | `assume sync A-<n>` (or `--all`): the row takes the line's status and date, no new line |
 | an answered decision never said whether it changed the actor set | `decision note D<n> --actors no` (or `"yes: added <actor>"`), marked as recorded later |
+| a header field (`Implementation status`, `Current Phase`, ...) changes, or `check` notes one has grown | `state field "<Label>" --value "<one line of current state>"`: replaces it, the old text kept under `## Earlier values` |
 | a ReStack command finishes (not a `/restack-journey where` that found the position current and wrote nothing) | `history add --command "/restack-<skill> <cmd>" --outcome "..." [--decision D<n>]` |
 
 **Close what the work settles.** Registering a row is half the job. Before a
@@ -539,6 +540,13 @@ every question about its internals into a handoff ask: an assumption routed
 to the team that owns the answer (`assume add ... --ask "<recipient>"`, see
 *Journey Files*). Do not investigate there. If either field is missing, ask
 before probing (a one-line confirm is enough) and write the answer in.
+
+**A header field is one line of what is true now** (ADR-039). When it changes,
+replace it with `journey.py state field "<Label>" --value "..."`, which keeps
+the old text word for word under `## Earlier values`. Never append an
+`(amended <date> ...)` note to a field: the history entry already says what
+changed and when. Detail that won't fit one line goes in a section: per-slice
+build state in `## Implementation`, one item per piece.
 
 ### Write last
 
@@ -881,6 +889,13 @@ brief is open. `where` is often asked in the middle of one.
    - a new `### <date> (/restack-journey where)` subsection at the top of
      *Current Position*, superseding the one below it, with the next move;
    - `Last Updated` and the `Current Phase` line, to match it;
+   - every header field this assessment changed, and every one `check` notes
+     has grown into its own history (`(amended ...)` notes, or past 300
+     characters): rewrite it as one line of what is true now with
+     `state field "<Label>" --value "..."`, which keeps the old text under
+     `## Earlier values` (ADR-039). Detail that won't fit goes in a section:
+     what is built, piece by piece, in `## Implementation`, one current-state
+     line each;
    - any other section found older than the history (the Iteration Log,
      Known Gaps, Journey Health): rewrite it when this assessment covers it,
      otherwise name it in the position with the command that owns it.

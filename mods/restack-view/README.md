@@ -70,7 +70,7 @@ Five tabs, `1` to `5`, under the ReStack banner in an 80s fade. Esc closes it.
 
 | Tab | Shows | Whole list in |
 |---|---|---|
-| Position | the rhythm strip, then the header fields and the newest Current Position subsection | `/restack-journey where` |
+| Position | the rhythm strip, then the header fields (an overgrown one folded to its first sentence, ADR-039), the `## Implementation` section when there is one, and the newest Current Position subsection | `/restack-journey where` |
 | Asks | a waiting bar per recipient, then open asks by recipient: status, last send, what is needed | `/restack-journey asks` |
 | Assumptions | the register by status as one bar, a lookup of what rests on a belief, then open rows: status, the belief, what would settle it | `assumptions-register.md` |
 | Decisions | open decisions: date, question, gate | `decisions-log.md` |

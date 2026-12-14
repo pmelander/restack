@@ -415,13 +415,48 @@ function openDecisions(text: string): Decision[] {
   return found
 }
 
-// The header fields, as written: the first line of each `**Label:** value`
-// above the first `##`.
+// The header fields: the first line of each `**Label:** value` above the
+// first `##`, each folded if it has grown into its own history.
 const headerFields = (text: string): Array<[string, string]> =>
   lines(header(text))
     .map(l => l.match(/^\*\*([^*:]+?)(?: \([^)]*\))?:\*\*\s*(.+?)\s*$/))
     .filter((m): m is RegExpMatchArray => m !== null && !/^previous|^earlier/i.test(m[1] ?? ''))
+    .map(m => [m[1] ?? '', foldField(m[2] ?? '')])
+
+// A header field is one line of current state (ADR-039). One carrying
+// `(amended <date>` notes, or longer than journey.py's limit, has become its
+// own history: the pane shows its first sentence and says what it left out.
+// The file is untouched; `/restack-journey where` rewrites the field.
+const AMENDMENT = /\(amended \d{4}-\d{2}-\d{2}/gi
+const FIELD_LIMIT = 300
+const FIRST_LIMIT = 160
+
+export function foldField(value: string): string {
+  const amendments = value.match(AMENDMENT)?.length ?? 0
+  if (amendments === 0 && value.length <= FIELD_LIMIT) return value
+  const note = value.search(/\*?\(amended /i)
+  const sentence = value.search(/[.;](\s|$)/)
+  const cuts = [note, sentence < 0 ? -1 : sentence + 1].filter(i => i > 0)
+  let first = (cuts.length === 0 ? value : value.slice(0, Math.min(...cuts))).trim()
+  if (first.length > FIRST_LIMIT) first = `${first.slice(0, FIRST_LIMIT).replace(/\s+\S*$/, '')} …`
+  const what = amendments > 0 ? `${amendments} ${amendments === 1 ? 'amendment' : 'amendments'}` : `${value.length} characters`
+
+  return `${first} *(folded: ${what}; \`/restack-journey where\` rewrites this field)*`
+}
+
+// `## Implementation`, if the journey keeps one: each `- **Piece:** state`.
+const implementationOf = (text: string): Array<[string, string]> => {
+  const all = lines(text)
+  const start = all.findIndex(l => /^##\s+implementation\s*$/i.test(l))
+  if (start < 0) return []
+  const end = all.findIndex((l, i) => i > start && l.startsWith('## '))
+
+  return all
+    .slice(start + 1, end < 0 ? all.length : end)
+    .map(l => l.match(/^\s*-\s+\*\*([^*]+?):?\*\*:?\s*(.+?)\s*$/))
+    .filter((m): m is RegExpMatchArray => m !== null)
     .map(m => [m[1] ?? '', m[2] ?? ''])
+}
 
 // What the pane lists. Null for no journey or one not in the canonical shape:
 // the pane then shows what the band shows.
@@ -456,6 +491,7 @@ export function readDetail(files: Files): Detail | null {
 
   return {
     header: headerFields(files.state),
+    implementation: implementationOf(files.state),
     // Without the `---` rule that closes the section in the file.
     position: currentPosition(files.state).replace(/(\s*\n\s*-{3,}\s*)+$/, '').trim(),
     asks,
@@ -593,6 +629,7 @@ export function sectionsOf(detail: Detail, tab: Tab): TabSection[] {
 
     return [
       { key: 'journey', title: 'Journey', fields: detail.header },
+      { key: 'implementation', title: 'Implementation', fields: detail.implementation },
       {
         key: 'where',
         title: 'Where we are',

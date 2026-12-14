@@ -3,6 +3,24 @@
 All notable changes to ReStack. Versions follow the skill set as a whole;
 individual skills carry their own `version:` in frontmatter.
 
+## [Unreleased]
+
+### Changed
+
+- **A header field holds one line of what is true now** (ADR-039). In a long
+  engagement `Implementation status` grew into a paragraph of inline
+  `(amended <date> ...)` notes, current state and history interleaved, and the
+  journey pane drew it as a dense block.
+  - `journey.py state field "<Label>" --value "..."` replaces a field and keeps
+    the old text word for word under a new `## Earlier values` section. It
+    refuses a value with an `(amended` note or over 300 characters.
+  - `journey.py check` notes a field that has grown that way, and
+    `/restack-journey where` (2.10.0) rewrites it.
+  - Per-piece build state goes in a new optional `## Implementation` section,
+    one line per slice.
+  - The journey pane folds an overgrown field to its first sentence and says
+    how much it left out, and lists `## Implementation` as its own section.
+
 ## [2.23.0] — 2026-12-09
 
 ### Changed

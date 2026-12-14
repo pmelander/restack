@@ -443,6 +443,7 @@ path is no longer translated for a Windows Python.
 | something settles or changes an assumption | `assume status A-<n> "<status>" --why "..."` |
 | a row disagrees with a status line already recorded | `assume sync A-<n>` (or `--all`): the row takes the line's status and date, no new line |
 | an answered decision never said whether it changed the actor set | `decision note D<n> --actors no` (or `"yes: added <actor>"`), marked as recorded later |
+| a header field (`Implementation status`, `Current Phase`, ...) changes, or `check` notes one has grown | `state field "<Label>" --value "<one line of current state>"`: replaces it, the old text kept under `## Earlier values` |
 | a ReStack command finishes (not a `/restack-journey where` that found the position current and wrote nothing) | `history add --command "/restack-<skill> <cmd>" --outcome "..." [--decision D<n>]` |
 
 **Close what the work settles.** Registering a row is half the job. Before a
@@ -533,6 +534,13 @@ every question about its internals into a handoff ask: an assumption routed
 to the team that owns the answer (`assume add ... --ask "<recipient>"`, see
 *Journey Files*). Do not investigate there. If either field is missing, ask
 before probing (a one-line confirm is enough) and write the answer in.
+
+**A header field is one line of what is true now** (ADR-039). When it changes,
+replace it with `journey.py state field "<Label>" --value "..."`, which keeps
+the old text word for word under `## Earlier values`. Never append an
+`(amended <date> ...)` note to a field: the history entry already says what
+changed and when. Detail that won't fit one line goes in a section: per-slice
+build state in `## Implementation`, one item per piece.
 
 ### Write last
 
